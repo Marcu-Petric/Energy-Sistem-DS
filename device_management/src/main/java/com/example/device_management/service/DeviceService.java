@@ -56,10 +56,10 @@ public class DeviceService {
     }
 
     public DeviceDTO updateMaxConsumption(UUID id, @Valid MaxConsumptionDTO maxConsumption) {
-       log.debug("Updating max consumption for device with id {} to {}", id, maxConsumption.getValue());
+       log.debug("Updating max consumption for device with id {} to {}", id, maxConsumption.getMaximumConsumption());
         var device = deviceRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Device with id %s not found", id)));
-        device.setMaximumConsumption(maxConsumption.getValue());
+        device.setMaximumConsumption(maxConsumption.getMaximumConsumption());
         var updatedDevice = deviceRepository.save(device);
         log.debug("Updated device {}", updatedDevice);
         return DeviceBuilder.toDeviceDTO(updatedDevice);

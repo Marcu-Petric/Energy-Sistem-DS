@@ -14,7 +14,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class DeviceInfoDTO {
 
-    @NotBlank(message = "User ID must not be blank")
+    @NotNull(message = "userId must not be null")
     private UUID userId;
 
     @NotBlank(message = "Device name must not be blank")

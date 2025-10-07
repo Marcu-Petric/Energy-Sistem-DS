@@ -13,5 +13,5 @@ public class MaxConsumptionDTO {
 
     @NotNull(message = "MaxConsumption value must not be null")
     @MaxConsumptionLimit(value = 0.1d)
-    private Double value;
+    private Double maximumConsumption;
 }
