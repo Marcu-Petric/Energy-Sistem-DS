@@ -14,14 +14,6 @@ public class DeviceBuilder {
         );
     }
 
-    public static DeviceInfoDTO toDeviceInfoDTO(DeviceEntity deviceEntity) {
-        return new DeviceInfoDTO(
-                deviceEntity.getUserId(),
-                deviceEntity.getName(),
-                deviceEntity.getMaximumConsumption()
-        );
-    }
-
     public static DeviceEntity toDeviceEntity(DeviceInfoDTO deviceInfoDTO) {
         var deviceEntity = new DeviceEntity();
         deviceEntity.setUserId(deviceInfoDTO.getUserId());
