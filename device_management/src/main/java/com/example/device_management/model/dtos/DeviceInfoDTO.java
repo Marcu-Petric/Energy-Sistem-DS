@@ -7,10 +7,15 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.UUID;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class DeviceInfoDTO {
+
+    @NotBlank(message = "User ID must not be blank")
+    private UUID userId;
 
     @NotBlank(message = "Device name must not be blank")
     private String name;
