@@ -44,7 +44,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"testuser\",\n  \"password\": \"password123\"\n}"
+          "raw": "{\n  \"id\": \"{{uuid}}\",\n  \"name\": \"John Doe\",\n  \"birthdate\": \"2000-01-01\"\n}"
         },
         "url": {
           "raw": "http://localhost:8080/users",
@@ -70,28 +70,27 @@
       }
     },
     {
-      "name": "Change Password",
+      "name": "Change Name",
       "request": {
         "method": "PATCH",
         "header": [
           {
             "key": "Content-Type",
-            "value": "application/json"
+            "value": "text/plain"
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"oldPassword\": \"oldpass\",\n  \"newPassword\": \"newpass\"\n}"
+          "raw": "Jane Doe"
         },
         "url": {
-          "raw": "http://localhost:8080/users/{{userId}}/change-password",
+          "raw": "http://localhost:8080/users/{{userId}}/change-name",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8080",
-          "path": ["users", "{{userId}}", "change-password"]
+          "path": ["users", "{{userId}}", "change-name"]
         }
       }
     }
   ]
 }
-

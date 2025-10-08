@@ -1,15 +1,12 @@
 package com.example.user_management.service;
 
 import com.example.user_management.exception.UserAlreadyExistsException;
-import com.example.user_management.model.dtos.ChangePasswordDTO;
 import com.example.user_management.model.dtos.UserDTO;
-import com.example.user_management.model.dtos.UserInfoDTO;
 import com.example.user_management.model.dtos.builders.UserBuilder;
 import com.example.user_management.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,7 +18,6 @@ import java.util.UUID;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public List<UserDTO> getAllUsers() {
         log.info("Getting all users");
@@ -39,27 +35,23 @@ public class UserService {
         return UserBuilder.toUserDTO(user);
     }
 
-    public UserDTO registerUser(UserInfoDTO userInfoDTO) {
-        log.info("Register user: {}", userInfoDTO.getUsername());
-        if(userRepository.findByUsername(userInfoDTO.getUsername()).isPresent()) {
-            throw new UserAlreadyExistsException(userInfoDTO.getUsername());
+    public UserDTO createUser(UserDTO userDTO) {
+        log.info("Register user: {}", userDTO.getId());
+        if (userRepository.findById(userDTO.getId()).isPresent()) {
+            throw new UserAlreadyExistsException(userDTO.getId());
         }
-        var user = UserBuilder.toUserEntity(userInfoDTO);
-        user.setPassword(passwordEncoder.encode(userInfoDTO.getPassword()));
+        var user = UserBuilder.toUserEntity(userDTO);
         var savedUser = userRepository.save(user);
         log.info("Saved user: {}", savedUser);
         return UserBuilder.toUserDTO(savedUser);
     }
 
-    public UserDTO updatePassword(UUID id, ChangePasswordDTO changePasswordDTO) {
+    public UserDTO updateName(UUID id, String name) {
         log.info("Update password for user with id: {}", id);
         var user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("User with id %s not found", id)));
-        if(!passwordEncoder.matches(changePasswordDTO.getOldPassword(), user.getPassword())) {
-            throw new IllegalArgumentException("Old password is incorrect");
-        }
-        user.setPassword(passwordEncoder.encode(changePasswordDTO.getNewPassword()));
         var updatedUser = userRepository.save(user);
+        updatedUser.setName(name);
         log.info("Updated user: {}", updatedUser);
         return UserBuilder.toUserDTO(updatedUser);
     }

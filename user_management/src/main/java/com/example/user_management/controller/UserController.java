@@ -1,15 +1,10 @@
 package com.example.user_management.controller;
 
-import com.example.user_management.model.UserEntity;
-import com.example.user_management.model.dtos.ChangePasswordDTO;
 import com.example.user_management.model.dtos.UserDTO;
-import com.example.user_management.model.dtos.UserInfoDTO;
-import com.example.user_management.repository.UserRepository;
 import com.example.user_management.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -43,11 +38,9 @@ public class UserController {
 
     @PostMapping
     public ResponseEntity<UserDTO> createUser(
-            @Valid @RequestBody UserInfoDTO userInfoDTO) {
-        log.info("Create user request received on /users endpoint with data: {}", userInfoDTO.getUsername());
-
-        UserDTO userDTO = userService.registerUser(userInfoDTO);
-
+            @Valid @RequestBody UserDTO userDTO) {
+        log.info("Create user request received on /users endpoint with data: {}", userDTO);
+        UserDTO createdUser = userService.createUser(userDTO);
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
                 .path("{id}")
@@ -56,7 +49,7 @@ public class UserController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .location(location)
-                .body(userDTO);
+                .body(createdUser);
     }
 
     @DeleteMapping("/{id}")
@@ -66,12 +59,12 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping("/{id}/change-password")
-    public ResponseEntity<UserDTO> changePassword(
+    @PatchMapping("/{id}/change-name")
+    public ResponseEntity<UserDTO> changeName(
             @PathVariable UUID id,
-            @Valid @RequestBody ChangePasswordDTO changePasswordDTO) {
+            @Valid @RequestBody String name) {
         log.info("Update password request received on /users/{}/change-password endpoint", id);
-        return ResponseEntity.ok(userService.updatePassword(id, changePasswordDTO));
+        return ResponseEntity.ok(userService.updateName(id, name));
     }
 
 }
