@@ -42,7 +42,7 @@ public class UserService {
     public UserDTO registerUser(UserInfoDTO userInfoDTO) {
         log.info("Register user: {}", userInfoDTO.getUsername());
         if(userRepository.findByUsername(userInfoDTO.getUsername()).isPresent()) {
-            throw new UserAlreadyExistsException("Username already exists");
+            throw new UserAlreadyExistsException(userInfoDTO.getUsername());
         }
         var user = UserBuilder.toUserEntity(userInfoDTO);
         user.setPassword(passwordEncoder.encode(userInfoDTO.getPassword()));
