@@ -8,15 +8,13 @@ public class UserBuilder {
     public static UserDTO toUserDTO(UserEntity user) {
         return new UserDTO(
                 user.getId(),
-                user.getUsername(),
-                user.getPassword()
+                user.getUsername()
         );
     }
 
     public static UserEntity toUserEntity(UserInfoDTO userInfoDTO) {
         var entity = new UserEntity();
         entity.setUsername(userInfoDTO.getUsername());
-        entity.setPassword(userInfoDTO.getPassword());
         return entity;
     }
 }

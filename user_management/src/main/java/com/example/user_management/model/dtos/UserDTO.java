@@ -12,5 +12,4 @@ import java.util.UUID;
 public class UserDTO {
     private UUID uuid;
     private String username;
-    private String password;
 }
