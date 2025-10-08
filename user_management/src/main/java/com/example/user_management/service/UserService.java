@@ -6,6 +6,7 @@ import com.example.user_management.model.dtos.UserDTO;
 import com.example.user_management.model.dtos.UserInfoDTO;
 import com.example.user_management.model.dtos.builders.UserBuilder;
 import com.example.user_management.repository.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -30,6 +31,14 @@ public class UserService {
                 .toList();
     }
 
+    public UserDTO findUserById(UUID id) {
+        log.info("Getting user by id: {}", id);
+        var user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("User with id %s not found", id)));
+        log.info("Found user with id {}", id);
+        return UserBuilder.toUserDTO(user);
+    }
+
     public UserDTO registerUser(UserInfoDTO userInfoDTO) {
         log.info("Register user: {}", userInfoDTO.getUsername());
         if(userRepository.findByUsername(userInfoDTO.getUsername()).isPresent()) {
@@ -45,7 +54,7 @@ public class UserService {
     public UserDTO updatePassword(UUID id, ChangePasswordDTO changePasswordDTO) {
         log.info("Update password for user with id: {}", id);
         var user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + id));
+                .orElseThrow(() -> new EntityNotFoundException(String.format("User with id %s not found", id)));
         if(!passwordEncoder.matches(changePasswordDTO.getOldPassword(), user.getPassword())) {
             throw new IllegalArgumentException("Old password is incorrect");
         }
@@ -55,4 +64,11 @@ public class UserService {
         return UserBuilder.toUserDTO(updatedUser);
     }
 
+    public void deleteUser(UUID id) {
+        log.info("Delete user with id: {}", id);
+        var user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("User with id %s not found", id)));
+        userRepository.delete(user);
+        log.info("Deleted user with id: {}", id);
+    }
 }
