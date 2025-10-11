@@ -1,4 +1,4 @@
 jwt:
-  private-key: classpath:keys/jwtRS256.key
-  public-key: classpath:keys/jwtRS256.key.pub
+  private-key: keys/jwtRS256.key
+  public-key: keys/jwtRS256.key.pub
   expiration: 3600000  # 1 hour
