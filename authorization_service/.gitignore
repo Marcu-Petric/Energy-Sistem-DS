@@ -34,4 +34,4 @@ build/
 
 
 ### Security ###
-keys/
+src/main/resources/keys/
