@@ -14,7 +14,7 @@ services:
     volumes:
       - my-db-auth:/var/lib/postgresql/data
     networks:
-      demo_net:
+      proxy-network:
 
   db-device:
     image: postgres
@@ -29,7 +29,7 @@ services:
     volumes:
       - my-db-device:/var/lib/postgresql/data
     networks:
-      demo_net:
+      proxy-network:
 
   db-user:
     image: postgres
@@ -44,7 +44,7 @@ services:
     volumes:
       - my-db-user:/var/lib/postgresql/data
     networks:
-      demo_net:
+      proxy-network:
 
   authorization-service:
     build:
@@ -60,7 +60,7 @@ services:
       - DB_USER=postgres
       - DB_PASSWORD=YOUR_DB_PASSWORD
     networks:
-      demo_net:
+      proxy-network:
 
   device-management:
     build:
@@ -68,7 +68,7 @@ services:
       dockerfile: ./Dockerfile
     container_name: device-management
     ports:
-      - "8080:8080"
+      - "8083:8080"
     environment:
       - DB_IP=db-device
       - DB_PORT=5432
@@ -76,7 +76,7 @@ services:
       - DB_USER=postgres
       - DB_PASSWORD=YOUR_DB_PASSWORD
     networks:
-      demo_net:
+      proxy-network:
 
   user-management:
     build:
@@ -92,7 +92,28 @@ services:
       - DB_USER=postgres
       - DB_PASSWORD=YOUR_DB_PASSWORD
     networks:
-      demo_net:
+      proxy-network:
+
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: always
+    ports:
+      - "80:80" # The HTTP port
+      # - "443:443" # The HTTPS port
+      - "8080:8080" # Dashboard port
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro" # Traefik can listen to the Docker events
+      - "./traefik.yml:/etc/traefik/traefik.yml:ro" # Static configuration file
+      - "./dynamic:/etc/traefik/dynamic:ro" # Dynamic configuration files
+      - "./logs:/var/log/traefik" # Log files
+    develop: # Enable live reload of dynamic configuration files on Windows, if using Unix based system needs to be commented out
+      watch:
+        - path: ./dynamic                   # watch the whole folder
+          action: restart
+    networks:
+      - proxy-network
+
 
 volumes:
   my-db-auth:
@@ -102,3 +123,5 @@ volumes:
 networks:
   demo_net:
     external: true
+  proxy-network:
+    driver: bridge
