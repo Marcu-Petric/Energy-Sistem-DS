@@ -7,8 +7,11 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import jakarta.annotation.PostConstruct;
 import org.apache.catalina.User;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource; // Import this
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream; // Import this
+import java.nio.charset.StandardCharsets; // Import this
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyFactory;
@@ -73,24 +76,32 @@ public class JwtService {
     }
 
 
+    // --- CORRECTED METHOD ---
     private PrivateKey loadPrivateKey(final String path) throws Exception {
-        String key = Files.readString(Path.of(path))
-                .replaceAll("-----[A-Z ]+-----", "")
-                .replaceAll("\\s", "");
+        ClassPathResource resource = new ClassPathResource(path);
+        try (InputStream inputStream = resource.getInputStream()) {
+            String key = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8)
+                    .replaceAll("-----[A-Z ]+-----", "")
+                    .replaceAll("\\s", "");
 
-        byte[] bytes = Base64.getDecoder().decode(key);
-        PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(bytes);
-        return KeyFactory.getInstance("RSA").generatePrivate(spec);
+            byte[] bytes = Base64.getDecoder().decode(key);
+            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(bytes);
+            return KeyFactory.getInstance("RSA").generatePrivate(spec);
+        }
     }
 
+    // --- CORRECTED METHOD ---
     private PublicKey loadPublicKey(final String path) throws Exception {
-        String key = Files.readString(Path.of(path))
-                .replaceAll("-----[A-Z ]+-----", "")
-                .replaceAll("\\s", "");
+        ClassPathResource resource = new ClassPathResource(path);
+        try (InputStream inputStream = resource.getInputStream()) {
+            String key = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8)
+                    .replaceAll("-----[A-Z ]+-----", "")
+                    .replaceAll("\\s", "");
 
-        byte[] bytes = Base64.getDecoder().decode(key);
-        X509EncodedKeySpec spec = new X509EncodedKeySpec(bytes);
-        return KeyFactory.getInstance("RSA").generatePublic(spec);
+            byte[] bytes = Base64.getDecoder().decode(key);
+            X509EncodedKeySpec spec = new X509EncodedKeySpec(bytes);
+            return KeyFactory.getInstance("RSA").generatePublic(spec);
+        }
     }
 
 }

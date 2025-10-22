@@ -1,0 +1,127 @@
+version: '3'
+
+services:
+  db-auth:
+    image: postgres
+    container_name: db-auth
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: YOUR_DB_PASSWORD
+      POSTGRES_DB: ds-a1-auth-db
+    ports:
+      - "5432:5432"
+    volumes:
+      - my-db-auth:/var/lib/postgresql/data
+    networks:
+      proxy-network:
+
+  db-device:
+    image: postgres
+    container_name: db-device
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: YOUR_DB_PASSWORD
+      POSTGRES_DB: ds-a1-device-db
+    ports:
+      - "5433:5432"
+    volumes:
+      - my-db-device:/var/lib/postgresql/data
+    networks:
+      proxy-network:
+
+  db-user:
+    image: postgres
+    container_name: db-user
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: YOUR_DB_PASSWORD
+      POSTGRES_DB: ds-a1-user-db
+    ports:
+      - "5434:5432"
+    volumes:
+      - my-db-user:/var/lib/postgresql/data
+    networks:
+      proxy-network:
+
+  authorization-service:
+    build:
+      context: ./authorization_service
+      dockerfile: ./Dockerfile
+    container_name: authorization-service
+    ports:
+      - "8082:8080"
+    environment:
+      - DB_IP=db-auth
+      - DB_PORT=5432
+      - DB_DBNAME=ds-a1-auth-db
+      - DB_USER=postgres
+      - DB_PASSWORD=YOUR_DB_PASSWORD
+    networks:
+      proxy-network:
+
+  device-management:
+    build:
+      context: ./device_management
+      dockerfile: ./Dockerfile
+    container_name: device-management
+    ports:
+      - "8083:8080"
+    environment:
+      - DB_IP=db-device
+      - DB_PORT=5432
+      - DB_DBNAME=ds-a1-device-db
+      - DB_USER=postgres
+      - DB_PASSWORD=YOUR_DB_PASSWORD
+    networks:
+      proxy-network:
+
+  user-management:
+    build:
+      context: ./user_management
+      dockerfile: ./Dockerfile
+    container_name: user-management
+    ports:
+      - "8081:8080"
+    environment:
+      - DB_IP=db-user
+      - DB_PORT=5432
+      - DB_DBNAME=ds-a1-user-db
+      - DB_USER=postgres
+      - DB_PASSWORD=YOUR_DB_PASSWORD
+    networks:
+      proxy-network:
+
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: always
+    ports:
+      - "80:80" # The HTTP port
+      # - "443:443" # The HTTPS port
+      - "8080:8080" # Dashboard port
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro" # Traefik can listen to the Docker events
+      - "./traefik.yml:/etc/traefik/traefik.yml:ro" # Static configuration file
+      - "./dynamic:/etc/traefik/dynamic:ro" # Dynamic configuration files
+      - "./logs:/var/log/traefik" # Log files
+    develop: # Enable live reload of dynamic configuration files on Windows, if using Unix based system needs to be commented out
+      watch:
+        - path: ./dynamic                   # watch the whole folder
+          action: restart
+    networks:
+      - proxy-network
+
+
+volumes:
+  my-db-auth:
+  my-db-device:
+  my-db-user:
+
+networks:
+  demo_net:
+    external: true
+  proxy-network:
+    driver: bridge
