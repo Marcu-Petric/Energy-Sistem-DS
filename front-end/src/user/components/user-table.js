@@ -8,8 +8,8 @@ const columns = [
         accessor: 'name',
     },
     {
-        Header: 'Age',
-        accessor: 'age',
+        Header: 'Birthdate',
+        accessor: 'birthdate',
     }
 ];
 
@@ -19,7 +19,7 @@ const filters = [
     }
 ];
 
-class PersonTable extends React.Component {
+class UserTable extends React.Component {
 
     constructor(props) {
         super(props);
@@ -40,4 +40,4 @@ class PersonTable extends React.Component {
     }
 }
 
-export default PersonTable;
+export default UserTable;

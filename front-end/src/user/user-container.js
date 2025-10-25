@@ -10,14 +10,14 @@ import {
     ModalHeader,
     Row
 } from 'reactstrap';
-import PersonForm from "./components/person-form";
+import UserForm from "./components/user-form";
 
-import * as API_USERS from "./api/person-api"
-import PersonTable from "./components/person-table";
+import * as API_USERS from "./api/user"
+import UserTable from "./components/user-table";
 
 
 
-class PersonContainer extends React.Component {
+class UserContainer extends React.Component {
 
     constructor(props) {
         super(props);
@@ -38,7 +38,7 @@ class PersonContainer extends React.Component {
     }
 
     fetchPersons() {
-        return API_USERS.getPersons((result, status, err) => {
+        return API_USERS.getUsers((result, status, err) => {
 
             if (result !== null && status === 200) {
                 this.setState({
@@ -77,13 +77,13 @@ class PersonContainer extends React.Component {
                     <br/>
                     <Row>
                         <Col sm={{size: '8', offset: 1}}>
-                            <Button color="primary" onClick={this.toggleForm}>Add Person </Button>
+                            <Button color="primary" onClick={this.toggleForm}>Add User </Button>
                         </Col>
                     </Row>
                     <br/>
                     <Row>
                         <Col sm={{size: '8', offset: 1}}>
-                            {this.state.isLoaded && <PersonTable tableData = {this.state.tableData}/>}
+                            {this.state.isLoaded && <UserTable tableData = {this.state.tableData}/>}
                             {this.state.errorStatus > 0 && <APIResponseErrorMessage
                                                             errorStatus={this.state.errorStatus}
                                                             error={this.state.error}
@@ -96,7 +96,7 @@ class PersonContainer extends React.Component {
                        className={this.props.className} size="lg">
                     <ModalHeader toggle={this.toggleForm}> Add Person: </ModalHeader>
                     <ModalBody>
-                        <PersonForm reloadHandler={this.reload}/>
+                        <UserForm reloadHandler={this.reload}/>
                     </ModalBody>
                 </Modal>
 
@@ -107,4 +107,4 @@ class PersonContainer extends React.Component {
 }
 
 
-export default PersonContainer;
+export default UserContainer;

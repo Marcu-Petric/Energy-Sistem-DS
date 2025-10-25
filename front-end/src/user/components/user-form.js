@@ -1,14 +1,14 @@
 import React from 'react';
-import validate from "./validators/person-validators";
+import validate from "./validators/user-validators";
 import Button from "react-bootstrap/Button";
-import * as API_USERS from "../api/person-api";
+import * as API_USERS from "../api/user";
 import APIResponseErrorMessage from "../../commons/errorhandling/api-response-error-message";
 import {Col, Row} from "reactstrap";
 import { FormGroup, Input, Label} from 'reactstrap';
 
 
 
-class PersonForm extends React.Component {
+class UserForm extends React.Component {
 
     constructor(props) {
         super(props);
@@ -93,7 +93,7 @@ class PersonForm extends React.Component {
     };
 
     registerPerson(person) {
-        return API_USERS.postPerson(person, (result, status, error) => {
+        return API_USERS.postUser(person, (result, status, error) => {
             if (result !== null && (status === 200 || status === 201)) {
                 console.log("Successfully inserted person with id: " + result);
                 this.reloadHandler();
@@ -186,4 +186,4 @@ class PersonForm extends React.Component {
     }
 }
 
-export default PersonForm;
+export default UserForm;

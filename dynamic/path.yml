@@ -7,6 +7,7 @@ http:
         - web # Listen on the web (HTTP) entry point
       middlewares:
         #  - auth-basic # Apply basic auth middleware
+        - cors-headers # Add CORS headers
         - strip-api-prefix # Remove /api prefix before forwarding
       service: device-management-service
 
@@ -16,6 +17,7 @@ http:
         - web # Listen on the web (HTTP) entry point
       middlewares:
         #        - auth-basic # Apply basic auth middleware
+        - cors-headers # Add CORS headers
         - strip-api-prefix # Remove /api prefix before forwarding
       service: user-management-service
 
@@ -25,10 +27,32 @@ http:
         - web # Listen on the web (HTTP) entry point
       middlewares:
         # - auth-basic # Apply basic auth middleware
+        - cors-headers # Add CORS headers
         - strip-api-prefix # Remove /api prefix before forwarding
       service: authorization-service-service
 
   middlewares:
+    cors-headers: # Middleware to add CORS headers
+      headers:
+        accessControlAllowMethods:
+          - "GET"
+          - "POST"
+          - "PUT"
+          - "PATCH"
+          - "DELETE"
+          - "OPTIONS"
+        accessControlAllowOriginList:
+          - "http://localhost:3000"
+        accessControlAllowHeaders:
+          - "Content-Type"
+          - "Authorization"
+          - "Accept"
+          - "Origin"
+          - "X-Requested-With"
+        accessControlAllowCredentials: true
+        accessControlMaxAge: 3600
+        addVaryHeader: true
+
     strip-api-prefix: # Middleware to remove /api prefix
       stripPrefix:
         prefixes:

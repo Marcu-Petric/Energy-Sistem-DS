@@ -50,8 +50,8 @@ public class UserService {
         log.info("Update password for user with id: {}", id);
         var user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("User with id %s not found", id)));
+        user.setName(name);
         var updatedUser = userRepository.save(user);
-        updatedUser.setName(name);
         log.info("Updated user: {}", updatedUser);
         return UserBuilder.toUserDTO(updatedUser);
     }
