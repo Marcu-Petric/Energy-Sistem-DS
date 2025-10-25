@@ -77,12 +77,6 @@ class UserContainer extends React.Component {
                     <br/>
                     <Row>
                         <Col sm={{size: '8', offset: 1}}>
-                            <Button color="primary" onClick={this.toggleForm}>Add User </Button>
-                        </Col>
-                    </Row>
-                    <br/>
-                    <Row>
-                        <Col sm={{size: '8', offset: 1}}>
                             {this.state.isLoaded && <UserTable tableData = {this.state.tableData}/>}
                             {this.state.errorStatus > 0 && <APIResponseErrorMessage
                                                             errorStatus={this.state.errorStatus}

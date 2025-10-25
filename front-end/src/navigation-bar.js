@@ -33,7 +33,11 @@ const NavigationBar = () => (
                     <DropdownMenu right >
 
                         <DropdownItem>
-                            <NavLink href="/person">Persons</NavLink>
+                            <NavLink href="/person">Users</NavLink>
+                        </DropdownItem>
+
+                        <DropdownItem>
+                            <NavLink href="/devices">Devices</NavLink>
                         </DropdownItem>
 
 
