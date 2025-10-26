@@ -6,8 +6,8 @@ http:
       entryPoints:
         - web # Listen on the web (HTTP) entry point
       middlewares:
-        #  - auth-basic # Apply basic auth middleware
         - cors-headers # Add CORS headers
+        - jwt-validation # Validate JWT token
         - strip-api-prefix # Remove /api prefix before forwarding
       service: device-management-service
 
@@ -16,8 +16,8 @@ http:
       entryPoints:
         - web # Listen on the web (HTTP) entry point
       middlewares:
-        #        - auth-basic # Apply basic auth middleware
         - cors-headers # Add CORS headers
+        - jwt-validation # Validate JWT token
         - strip-api-prefix # Remove /api prefix before forwarding
       service: user-management-service
 
@@ -26,8 +26,7 @@ http:
       entryPoints:
         - web # Listen on the web (HTTP) entry point
       middlewares:
-        # - auth-basic # Apply basic auth middleware
-        - cors-headers # Add CORS headers
+        - cors-headers # Add CORS headers (no JWT validation for auth service)
         - strip-api-prefix # Remove /api prefix before forwarding
       service: authorization-service-service
 
@@ -52,6 +51,8 @@ http:
         accessControlAllowCredentials: true
         accessControlMaxAge: 3600
         addVaryHeader: true
+
+    # jwt-validation middleware is defined in dynamic/secrets.yml (gitignored)
 
     strip-api-prefix: # Middleware to remove /api prefix
       stripPrefix:
