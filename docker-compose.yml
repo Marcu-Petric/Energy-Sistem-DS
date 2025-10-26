@@ -1,5 +1,8 @@
 version: '3'
 
+# Load environment variables from .env file
+# Create .env file from .env.example template
+
 services:
   db-auth:
     image: postgres
@@ -59,6 +62,7 @@ services:
       - DB_DBNAME=ds-a1-auth-db
       - DB_USER=postgres
       - DB_PASSWORD=YOUR_DB_PASSWORD
+      - JWT_SECRET=${JWT_SECRET}
     networks:
       proxy-network:
 
@@ -95,9 +99,13 @@ services:
       proxy-network:
 
   traefik:
-    image: traefik:v3.0
+    image: traefik:v3.1
     container_name: traefik
     restart: always
+    command:
+      - "--log.level=DEBUG"
+      - "--experimental.plugins.jwt-validation-middleware.moduleName=github.com/legege/jwt-validation-middleware"
+      - "--experimental.plugins.jwt-validation-middleware.version=v0.2.1"
     ports:
       - "80:80" # The HTTP port
       # - "443:443" # The HTTPS port
@@ -107,6 +115,8 @@ services:
       - "./traefik.yml:/etc/traefik/traefik.yml:ro" # Static configuration file
       - "./dynamic:/etc/traefik/dynamic:ro" # Dynamic configuration files
       - "./logs:/var/log/traefik" # Log files
+      - "./authorization_service/src/main/resources/keys/jwtRS256.key.pub:/etc/traefik/keys/jwtRS256.key.pub:ro" # JWT public key
+      - "./plugins-storage:/plugins-storage" # Plugin storage
     develop: # Enable live reload of dynamic configuration files on Windows, if using Unix based system needs to be commented out
       watch:
         - path: ./dynamic                   # watch the whole folder
