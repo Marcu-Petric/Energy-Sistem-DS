@@ -18,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -58,4 +59,37 @@ public class AuthService {
         return new AuthResponse(token);
     }
 
+    public AuthResponse registerAndAuthenticate(RegisterRequest registerRequest) {
+        log.info("Registering and authenticating user {}", registerRequest);
+
+        UserDTO userDTO = this.register(registerRequest);
+        
+        String token = jwtService.generateToken(userDTO);
+        log.info("Generated token for newly registered user: {}", userDTO.username());
+        
+        return new AuthResponse(token);
+    }
+
+    public void deleteUser(UUID id) {
+        log.info("Deleting user with id: {}", id);
+        if (!userRepository.existsById(id)) {
+            log.warn("User with id {} not found, skipping deletion", id);
+            return;
+        }
+        userRepository.deleteById(id);
+        log.info("Deleted user with id: {}", id);
+    }
+
+    public void rollbackRegistration(String token) {
+        log.info("Rolling back registration using token");
+        try {
+            UserDTO userFromToken = jwtService.getUserFromToken(token);
+            UUID userId = userFromToken.id();
+            log.info("Token validated, deleting user with id: {} (username: {})", userId, userFromToken.username());
+            deleteUser(userId);
+        } catch (Exception e) {
+            log.error("Failed to rollback registration: Invalid or expired token", e);
+            throw new BadCredentialsException("Invalid or expired token for rollback");
+        }
+    }
 }

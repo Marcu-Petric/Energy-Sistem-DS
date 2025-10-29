@@ -95,7 +95,6 @@ class UserForm extends React.Component {
     registerPerson(person) {
         return API_USERS.postUser(person, (result, status, error) => {
             if (result !== null && (status === 200 || status === 201)) {
-                console.log("Successfully inserted person with id: " + result);
                 this.reloadHandler();
             } else {
                 this.setState(({
@@ -114,7 +113,6 @@ class UserForm extends React.Component {
             address: this.state.formControls.address.value
         };
 
-        console.log(person);
         this.registerPerson(person);
     }
 

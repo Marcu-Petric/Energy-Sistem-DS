@@ -1,9 +1,8 @@
 package com.example.device_management.controller;
 
-import com.example.device_management.model.dtos.DeviceDTO;
-import com.example.device_management.model.dtos.DeviceInfoDTO;
-import com.example.device_management.model.dtos.MaxConsumptionDTO;
+import com.example.device_management.model.dtos.*;
 import com.example.device_management.service.DeviceService;
+import com.example.device_management.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +26,7 @@ import java.util.UUID;
 public class DeviceController {
 
     private final DeviceService deviceService;
+    private final UserService userService;
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -61,8 +61,51 @@ public class DeviceController {
         return ResponseEntity.ok(deviceService.getDevicesByUser(userId));
     }
 
-    @PostMapping
+    @PostMapping("/user")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<UserDTO> createUser(
+            @Valid @RequestBody UserDTO userDTO) {
+        log.info("Create user request received on /users endpoint with data: {}", userDTO);
+        UserDTO createdUser = userService.createUser(userDTO);
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("{id}")
+                .buildAndExpand(userDTO.getId())
+                .toUri();
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .location(location)
+                .body(createdUser);
+    }
+
+    @PostMapping("/my-device")
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
+    public ResponseEntity<DeviceDTO> createMyDevice(
+            @Valid @RequestBody DeviceCreateDTO deviceCreateDTO,
+            HttpServletRequest request) {
+        
+        String userIdStr = request.getHeader("X-User-ID");
+        String username = request.getHeader("X-Username");
+        UUID currentUserId = UUID.fromString(userIdStr);
+
+        log.info("USER '{}' (ID: {}) is creating device for themselves: {}", 
+                 username, currentUserId, deviceCreateDTO);
+
+        DeviceDTO device = deviceService.createDeviceForUser(deviceCreateDTO, currentUserId);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/../{id}")
+                .buildAndExpand(device.getId())
+                .toUri();
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .location(location)
+                .body(device);
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<DeviceDTO> createDevice(
             @Valid @RequestBody DeviceInfoDTO deviceInfoDTO) {
         log.info("Create device request received on /devices endpoint with data: {}", deviceInfoDTO);
@@ -80,19 +123,51 @@ public class DeviceController {
                 .body(device);
     }
 
+    @DeleteMapping("/my-device/{id}")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
+    public ResponseEntity<Void> deleteMyDevice(
+            @PathVariable UUID id,
+            HttpServletRequest request) {
+        
+        String userIdStr = request.getHeader("X-User-ID");
+        String username = request.getHeader("X-Username");
+        UUID currentUserId = UUID.fromString(userIdStr);
+        
+        log.info("USER '{}' (ID: {}) is deleting their device with id: {}", username, currentUserId, id);
+        deviceService.deleteMyDevice(id, currentUserId);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteDevice(@PathVariable UUID id) {
-        log.info("Delete device request received on /devices endpoint for id: {}", id);
+        log.info("ADMIN deleting device with id: {}", id);
         deviceService.deleteDevice(id);
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping("/{id}/max-consumption")
+    @PatchMapping("/my-device/{id}/max-consumption")
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
-    public ResponseEntity<DeviceDTO> updateMaxConsumption(@PathVariable UUID id,
-                                                              @Valid @RequestBody MaxConsumptionDTO maxConsumption) {
-        log.info("Update max consumption request received on /devices/{}/max-consumption endpoint with value: {}", id, maxConsumption);
+    public ResponseEntity<DeviceDTO> updateMyDeviceMaxConsumption(
+            @PathVariable UUID id,
+            @Valid @RequestBody MaxConsumptionDTO maxConsumption,
+            HttpServletRequest request) {
+        
+        String userIdStr = request.getHeader("X-User-ID");
+        String username = request.getHeader("X-Username");
+        UUID currentUserId = UUID.fromString(userIdStr);
+        
+        log.info("USER '{}' (ID: {}) is updating max consumption for their device {} to {}", 
+                 username, currentUserId, id, maxConsumption.getMaximumConsumption());
+        return ResponseEntity.ok(deviceService.updateMyDeviceMaxConsumption(id, currentUserId, maxConsumption));
+    }
+
+    @PatchMapping("/{id}/max-consumption")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<DeviceDTO> updateMaxConsumption(
+            @PathVariable UUID id,
+            @Valid @RequestBody MaxConsumptionDTO maxConsumption) {
+        log.info("ADMIN updating max consumption for device {} to {}", id, maxConsumption.getMaximumConsumption());
         return ResponseEntity.ok(deviceService.updateMaxConsumption(id, maxConsumption));
     }
 

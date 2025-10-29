@@ -47,12 +47,12 @@ public class UserService {
     }
 
     public UserDTO updateName(UUID id, String name) {
-        log.info("Update password for user with id: {}", id);
+        log.info("Updating name for user with id: {}", id);
         var user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("User with id %s not found", id)));
         user.setName(name);
         var updatedUser = userRepository.save(user);
-        log.info("Updated user: {}", updatedUser);
+        log.info("Updated user name: {}", updatedUser);
         return UserBuilder.toUserDTO(updatedUser);
     }
 

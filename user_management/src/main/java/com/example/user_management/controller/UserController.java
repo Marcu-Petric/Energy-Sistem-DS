@@ -1,5 +1,6 @@
 package com.example.user_management.controller;
 
+import com.example.user_management.model.dtos.UpdateNameDTO;
 import com.example.user_management.model.dtos.UserDTO;
 import com.example.user_management.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -67,21 +68,35 @@ public class UserController {
                 .body(createdUser);
     }
 
+    @DeleteMapping("/me")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<Void> deleteMe(HttpServletRequest request) {
+        String userIdStr = request.getHeader("X-User-ID");
+        String username = request.getHeader("X-Username");
+        UUID userId = UUID.fromString(userIdStr);
+        log.info("User '{}' (ID: {}) deleting their own account", username, userId);
+        userService.deleteUser(userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
-        log.info("Delete user request received on /users/{} endpoint", id);
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID id, HttpServletRequest request) {
+        String adminUsername = request.getHeader("X-Username");
+        log.info("ADMIN '{}' deleting user with id: {}", adminUsername, id);
         userService.deleteUser(id);
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping("/{id}/change-name")
-    @PreAuthorize("hasAnyRole('USER','ADMIN')")
-    public ResponseEntity<UserDTO> changeName(
+    @PatchMapping("/{id}/name")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserDTO> updateUserName(
             @PathVariable UUID id,
-            @Valid @RequestBody String name) {
-        log.info("Update password request received on /users/{}/change-password endpoint", id);
-        return ResponseEntity.ok(userService.updateName(id, name));
+            @Valid @RequestBody UpdateNameDTO updateNameDTO,
+            HttpServletRequest request) {
+        String adminUsername = request.getHeader("X-Username");
+        log.info("ADMIN '{}' updating name for user with id: {}", adminUsername, id);
+        return ResponseEntity.ok(userService.updateName(id, updateNameDTO.getName()));
     }
 
 }
