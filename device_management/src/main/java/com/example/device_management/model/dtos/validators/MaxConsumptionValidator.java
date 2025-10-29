@@ -4,8 +4,6 @@ import com.example.device_management.model.dtos.validators.annotation.MaxConsump
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-import java.lang.annotation.*;
-
 
 public class MaxConsumptionValidator implements ConstraintValidator<MaxConsumptionLimit, Double> {
 

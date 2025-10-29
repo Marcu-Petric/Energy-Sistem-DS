@@ -31,7 +31,7 @@ public class AuthService {
 
     public UserDTO register(RegisterRequest registerRequest) {
         log.info("Registering user {}", registerRequest);
-        if(userRepository.existsByUsername(registerRequest.username())) {
+        if (userRepository.existsByUsername(registerRequest.username())) {
             throw new UserAlreadyExistsException("Username " + registerRequest.username() + " already exists");
         }
 
@@ -51,7 +51,7 @@ public class AuthService {
         var userEntity = userRepository.findByUsername(authRequest.username())
                 .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
 
-        if(!passwordEncoder.matches(authRequest.password(), userEntity.getPassword())) {
+        if (!passwordEncoder.matches(authRequest.password(), userEntity.getPassword())) {
             throw new BadCredentialsException("Invalid credentials");
         }
 
@@ -63,10 +63,10 @@ public class AuthService {
         log.info("Registering and authenticating user {}", registerRequest);
 
         UserDTO userDTO = this.register(registerRequest);
-        
+
         String token = jwtService.generateToken(userDTO);
         log.info("Generated token for newly registered user: {}", userDTO.username());
-        
+
         return new AuthResponse(token);
     }
 

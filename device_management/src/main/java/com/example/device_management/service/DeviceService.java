@@ -57,7 +57,7 @@ public class DeviceService {
                 deviceCreateDTO.getName(),
                 deviceCreateDTO.getMaximumConsumption()
         );
-        
+
         var device = DeviceBuilder.toDeviceEntity(deviceInfoDTO);
         var savedDevice = deviceRepository.save(device);
         log.debug("Created device {} for user {}", savedDevice, userId);
@@ -74,17 +74,17 @@ public class DeviceService {
 
     public void deleteMyDevice(UUID deviceId, UUID currentUserId) {
         log.debug("User {} deleting their device with id {}", currentUserId, deviceId);
-        
+
         var device = deviceRepository.findByIdAndUserId(deviceId, currentUserId)
                 .orElseThrow(() -> new EntityNotFoundException(
-                    String.format("Device with id %s not found for user %s", deviceId, currentUserId)));
-        
+                        String.format("Device with id %s not found for user %s", deviceId, currentUserId)));
+
         deviceRepository.delete(device);
         log.debug("User {} deleted device with id {}", currentUserId, deviceId);
     }
 
     public DeviceDTO updateMaxConsumption(UUID id, @Valid MaxConsumptionDTO maxConsumption) {
-       log.debug("Updating max consumption for device with id {} to {}", id, maxConsumption.getMaximumConsumption());
+        log.debug("Updating max consumption for device with id {} to {}", id, maxConsumption.getMaximumConsumption());
         var device = deviceRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Device with id %s not found", id)));
         device.setMaximumConsumption(maxConsumption.getMaximumConsumption());
@@ -94,13 +94,13 @@ public class DeviceService {
     }
 
     public DeviceDTO updateMyDeviceMaxConsumption(UUID deviceId, UUID currentUserId, @Valid MaxConsumptionDTO maxConsumption) {
-        log.debug("User {} updating max consumption for their device {} to {}", 
-                  currentUserId, deviceId, maxConsumption.getMaximumConsumption());
+        log.debug("User {} updating max consumption for their device {} to {}",
+                currentUserId, deviceId, maxConsumption.getMaximumConsumption());
 
         var device = deviceRepository.findByIdAndUserId(deviceId, currentUserId)
                 .orElseThrow(() -> new EntityNotFoundException(
-                    String.format("Device with id %s not found for user %s", deviceId, currentUserId)));
-        
+                        String.format("Device with id %s not found for user %s", deviceId, currentUserId)));
+
         device.setMaximumConsumption(maxConsumption.getMaximumConsumption());
         var updatedDevice = deviceRepository.save(device);
         log.debug("User {} updated device {}", currentUserId, updatedDevice);

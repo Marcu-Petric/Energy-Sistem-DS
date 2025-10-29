@@ -83,13 +83,13 @@ public class DeviceController {
     public ResponseEntity<DeviceDTO> createMyDevice(
             @Valid @RequestBody DeviceCreateDTO deviceCreateDTO,
             HttpServletRequest request) {
-        
+
         String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
         UUID currentUserId = UUID.fromString(userIdStr);
 
-        log.info("USER '{}' (ID: {}) is creating device for themselves: {}", 
-                 username, currentUserId, deviceCreateDTO);
+        log.info("USER '{}' (ID: {}) is creating device for themselves: {}",
+                username, currentUserId, deviceCreateDTO);
 
         DeviceDTO device = deviceService.createDeviceForUser(deviceCreateDTO, currentUserId);
 
@@ -128,11 +128,11 @@ public class DeviceController {
     public ResponseEntity<Void> deleteMyDevice(
             @PathVariable UUID id,
             HttpServletRequest request) {
-        
+
         String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
         UUID currentUserId = UUID.fromString(userIdStr);
-        
+
         log.info("USER '{}' (ID: {}) is deleting their device with id: {}", username, currentUserId, id);
         deviceService.deleteMyDevice(id, currentUserId);
         return ResponseEntity.noContent().build();
@@ -152,13 +152,13 @@ public class DeviceController {
             @PathVariable UUID id,
             @Valid @RequestBody MaxConsumptionDTO maxConsumption,
             HttpServletRequest request) {
-        
+
         String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
         UUID currentUserId = UUID.fromString(userIdStr);
-        
-        log.info("USER '{}' (ID: {}) is updating max consumption for their device {} to {}", 
-                 username, currentUserId, id, maxConsumption.getMaximumConsumption());
+
+        log.info("USER '{}' (ID: {}) is updating max consumption for their device {} to {}",
+                username, currentUserId, id, maxConsumption.getMaximumConsumption());
         return ResponseEntity.ok(deviceService.updateMyDeviceMaxConsumption(id, currentUserId, maxConsumption));
     }
 

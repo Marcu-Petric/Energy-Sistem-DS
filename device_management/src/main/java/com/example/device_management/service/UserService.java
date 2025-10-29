@@ -1,10 +1,7 @@
 package com.example.device_management.service;
 
 import com.example.device_management.model.UserEntity;
-import com.example.device_management.model.dtos.DeviceDTO;
-import com.example.device_management.model.dtos.DeviceInfoDTO;
 import com.example.device_management.model.dtos.UserDTO;
-import com.example.device_management.model.dtos.builders.DeviceBuilder;
 import com.example.device_management.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;

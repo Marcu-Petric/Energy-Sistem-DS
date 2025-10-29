@@ -31,12 +31,12 @@ public class AuthController {
                 .body(authService.registerAndAuthenticate(registerRequest));
     }
 
-   @PostMapping("/login")
+    @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody AuthRequest authRequest) {
         log.info("Received request to login user: {}", authRequest);
         return ResponseEntity.ok(authService.authenticate(authRequest));
-   }
+    }
 
     @PostMapping("/rollback")
     public ResponseEntity<Void> rollbackRegistration(
