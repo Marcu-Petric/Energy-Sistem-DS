@@ -1,0 +1,9 @@
+./lab4_SD
+# Secrets and environment variables
+.env
+dynamic/secrets.yml
+# Keep public key (not secret)
+!authorization_service/src/main/resources/keys/*.pub
+
+logs/
+plugins-storage/

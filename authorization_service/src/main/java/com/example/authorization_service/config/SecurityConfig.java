@@ -24,7 +24,7 @@ public class SecurityConfig {
                 // Authorize HTTP requests
                 .authorizeHttpRequests(auth -> auth
                         // Allow registration and login without authentication
-                        .requestMatchers("/auth/register", "/auth/login").permitAll()
+                        .requestMatchers("/auth/register", "/auth/login", "/auth/rollback").permitAll()
                         // Require authentication for everything else
                         .anyRequest().authenticated()
                 );

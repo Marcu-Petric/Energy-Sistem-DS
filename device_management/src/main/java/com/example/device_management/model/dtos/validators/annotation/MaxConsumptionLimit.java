@@ -18,7 +18,10 @@ import java.lang.annotation.*;
 @Constraint(validatedBy = MaxConsumptionValidator.class)
 public @interface MaxConsumptionLimit {
     double value() default 0.0d;
+
     String message() default "Maximum consumption must be at least be {value}";
+
     Class<?>[] groups() default {};
+
     Class<? extends jakarta.validation.Payload>[] payload() default {};
 }

@@ -10,6 +10,7 @@ http:
         - jwt-validation # Validate JWT token
         - strip-api-prefix # Remove /api prefix before forwarding
       service: device-management-service
+      priority: 10 # Higher priority than frontend catch-all
 
     user-management-api:
       rule: "Host(`localhost`) && PathPrefix(`/api/users`)" # Match requests to localhost with /api prefix
@@ -20,6 +21,7 @@ http:
         - jwt-validation # Validate JWT token
         - strip-api-prefix # Remove /api prefix before forwarding
       service: user-management-service
+      priority: 10 # Higher priority than frontend catch-all
 
     authorization-service-api:
       rule: "Host(`localhost`) && PathPrefix(`/api/auth`)" # Match requests to localhost with /api prefix
@@ -29,6 +31,14 @@ http:
         - cors-headers # Add CORS headers (no JWT validation for auth service)
         - strip-api-prefix # Remove /api prefix before forwarding
       service: authorization-service-service
+      priority: 10 # Higher priority than frontend catch-all
+
+    frontend:
+      rule: "Host(`localhost`) && !PathPrefix(`/api`)" # Match all non-API requests to frontend
+      entryPoints:
+        - web # Listen on the web (HTTP) entry point
+      service: frontend-service
+      priority: 1 # Lower priority - catch-all for non-API routes
 
   middlewares:
     cors-headers: # Middleware to add CORS headers
@@ -41,7 +51,8 @@ http:
           - "DELETE"
           - "OPTIONS"
         accessControlAllowOriginList:
-          - "http://localhost:3000"
+          - "http://localhost"
+          - "http://localhost:3000"  # Keep for backward compatibility during development
         accessControlAllowHeaders:
           - "Content-Type"
           - "Authorization"
@@ -77,3 +88,8 @@ http:
       loadBalancer:
         servers:
           - url: "http://authorization-service:8080" # Container name solved by Docker DNS
+    frontend-service:
+      loadBalancer:
+        servers:
+          - url: "http://front-end:80" # Container name solved by Docker DNS
+

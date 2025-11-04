@@ -1,5 +1,3 @@
-version: '3'
-
 # Load environment variables from .env file
 # Create .env file from .env.example template
 
@@ -98,6 +96,15 @@ services:
     networks:
       proxy-network:
 
+  front-end:
+    build:
+      context: ./front-end
+      dockerfile: ./Dockerfile
+    container_name: front-end
+    labels:
+      - "traefik.enable=true"  # Enable Traefik discovery (routing configured in path.yml)
+    networks:
+      proxy-network:
   traefik:
     image: traefik:v3.1
     container_name: traefik
