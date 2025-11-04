@@ -25,6 +25,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Allow registration and login without authentication
                         .requestMatchers("/auth/register", "/auth/login", "/auth/rollback").permitAll()
+                        // Allow Swagger/OpenAPI documentation without authentication
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/swagger-resources/**").permitAll()
                         // Require authentication for everything else
                         .anyRequest().authenticated()
                 );
