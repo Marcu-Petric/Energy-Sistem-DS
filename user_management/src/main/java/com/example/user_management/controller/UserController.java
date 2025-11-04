@@ -3,6 +3,10 @@ package com.example.user_management.controller;
 import com.example.user_management.model.dtos.UpdateNameDTO;
 import com.example.user_management.model.dtos.UserDTO;
 import com.example.user_management.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,12 +27,18 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Validated
 @Slf4j
+@Tag(name = "User Management", description = "API endpoints for managing user profiles")
 public class UserController {
 
     private final UserService userService;
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Get all users", description = "Retrieves a list of all users in the system. Admin only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved list of users"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Admin role required")
+    })
     public ResponseEntity<List<UserDTO>> getUsers() {
         log.info("Get all users request received on /users endpoint");
         return ResponseEntity.ok(userService.getAllUsers());
@@ -36,6 +46,11 @@ public class UserController {
 
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    @Operation(summary = "Get current user profile", description = "Retrieves the profile of the currently authenticated user.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved user profile"),
+            @ApiResponse(responseCode = "401", description = "User not authenticated")
+    })
     public ResponseEntity<UserDTO> getCurrentUser(HttpServletRequest request) {
         String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
@@ -46,6 +61,12 @@ public class UserController {
 
     @GetMapping("{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Get user by ID", description = "Retrieves a specific user's profile by their ID. Admin only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved user"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Admin role required"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
     public ResponseEntity<UserDTO> getUserById(@PathVariable("id") UUID id) {
         log.info("Get user by id request received on /users/{} endpoint", id);
         return ResponseEntity.ok(userService.findUserById(id));
@@ -53,6 +74,11 @@ public class UserController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    @Operation(summary = "Create user profile", description = "Creates a new user profile. Used during registration to create user profile after authentication.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "User profile successfully created"),
+            @ApiResponse(responseCode = "400", description = "Invalid user data")
+    })
     public ResponseEntity<UserDTO> createUser(
             @Valid @RequestBody UserDTO userDTO) {
         log.info("Create user request received on /users endpoint with data: {}", userDTO);
@@ -70,6 +96,11 @@ public class UserController {
 
     @DeleteMapping("/me")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    @Operation(summary = "Delete own account", description = "Allows users to delete their own account. Used for rollback during registration.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Account successfully deleted"),
+            @ApiResponse(responseCode = "401", description = "User not authenticated")
+    })
     public ResponseEntity<Void> deleteMe(HttpServletRequest request) {
         String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
@@ -81,6 +112,12 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Delete user by ID", description = "Deletes a user account by ID. Admin only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "User successfully deleted"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Admin role required"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
     public ResponseEntity<Void> deleteUser(@PathVariable UUID id, HttpServletRequest request) {
         String adminUsername = request.getHeader("X-Username");
         log.info("ADMIN '{}' deleting user with id: {}", adminUsername, id);
@@ -90,6 +127,13 @@ public class UserController {
 
     @PatchMapping("/{id}/name")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Update user name", description = "Updates the name of a user by their ID. Admin only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "User name successfully updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid name data"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Admin role required"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
     public ResponseEntity<UserDTO> updateUserName(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateNameDTO updateNameDTO,
