@@ -1,1 +1,0 @@
-verificare in DeviceDb daca exista userdId (cel mai usor cu duplicare de date)
