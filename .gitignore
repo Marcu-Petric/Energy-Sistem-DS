@@ -1,4 +1,5 @@
 ./lab4_SD
+./lab7_SD
 # Secrets and environment variables
 .env
 dynamic/secrets.yml
