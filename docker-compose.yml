@@ -47,6 +47,21 @@ services:
     networks:
       proxy-network:
 
+  db-monitoring:
+    image: postgres
+    container_name: db-monitoring
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: YOUR_DB_PASSWORD
+      POSTGRES_DB: ds-a2-monitoring-db
+    ports:
+      - "5435:5432"
+    volumes:
+      - my-db-monitoring:/var/lib/postgresql/data
+    networks:
+      proxy-network:
+
   authorization-service:
     build:
       context: ./authorization_service
@@ -96,6 +111,22 @@ services:
     networks:
       proxy-network:
 
+  monitoring-service:
+    build:
+      context: ./monitoring_service
+      dockerfile: ./Dockerfile
+    container_name: monitoring-service
+    ports:
+      - "8084:8080"
+    environment:
+      - DB_IP=db-monitoring
+      - DB_PORT=5432
+      - DB_DBNAME=ds-a2-monitoring-db
+      - DB_USER=postgres
+      - DB_PASSWORD=YOUR_DB_PASSWORD
+    networks:
+      proxy-network:
+
   front-end:
     build:
       context: ./front-end
@@ -136,6 +167,7 @@ volumes:
   my-db-auth:
   my-db-device:
   my-db-user:
+  my-db-monitoring:
 
 networks:
   demo_net:
