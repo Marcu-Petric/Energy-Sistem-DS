@@ -133,34 +133,12 @@
 			"response": []
 		},
 		{
-			"name": "Get All Measurements by Serial",
+			"name": "Get Today's Measurements",
 			"request": {
 				"method": "GET",
 				"header": [],
 				"url": {
-					"raw": "http://localhost:8084/monitoring/measurements/{{serial}}",
-					"protocol": "http",
-					"host": [
-						"localhost"
-					],
-					"port": "8084",
-					"path": [
-						"monitoring",
-						"measurements",
-						"{{serial}}"
-					]
-				},
-				"description": "Gets all measurements for a device serial (no date filter)"
-			},
-			"response": []
-		},
-		{
-			"name": "Get Measurements by Serial and Date",
-			"request": {
-				"method": "GET",
-				"header": [],
-				"url": {
-					"raw": "http://localhost:8084/monitoring/measurements/{{serial}}/date?date=2024-01-15",
+					"raw": "http://localhost:8084/monitoring/measurements/{{serial}}/range?startDate=2025-11-24&endDate=2025-11-24",
 					"protocol": "http",
 					"host": [
 						"localhost"
@@ -170,22 +148,50 @@
 						"monitoring",
 						"measurements",
 						"{{serial}}",
-						"date"
+						"range"
 					],
 					"query": [
 						{
-							"key": "date",
-							"value": "2024-01-15",
-							"description": "Date in ISO format (YYYY-MM-DD). Defaults to today if omitted."
+							"key": "startDate",
+							"value": "2025-11-24",
+							"description": "Start date (YYYY-MM-DD). Set to today's date. Update this to current date!"
+						},
+						{
+							"key": "endDate",
+							"value": "2025-11-24",
+							"description": "End date (YYYY-MM-DD). Set to today's date (same as startDate). Update this to current date!"
 						}
 					]
 				},
-				"description": "Gets measurements for a specific date. Perfect for daily consumption view in frontend."
+				"description": "Gets measurements for TODAY ONLY. Set both startDate and endDate to today's date (YYYY-MM-DD format). IMPORTANT: Update the date values to today's date before using!"
 			},
 			"response": []
 		},
 		{
-			"name": "Get Measurements by Serial and Date Range",
+			"name": "Get Today's Measurements (Default - Last 2 Days)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8084/monitoring/measurements/{{serial}}/range",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"measurements",
+						"{{serial}}",
+						"range"
+					]
+				},
+				"description": "Gets measurements from yesterday to today (default behavior when no dates specified). endDate defaults to today, startDate defaults to yesterday."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Measurements by Date Range",
 			"request": {
 				"method": "GET",
 				"header": [],
@@ -206,16 +212,51 @@
 						{
 							"key": "startDate",
 							"value": "2024-01-01",
-							"description": "Start date (inclusive). Defaults to 30 days ago if omitted."
+							"description": "Start date (YYYY-MM-DD, inclusive). Defaults to yesterday if omitted."
 						},
 						{
 							"key": "endDate",
 							"value": "2024-01-31",
-							"description": "End date (inclusive). Defaults to today if omitted."
+							"description": "End date (YYYY-MM-DD, inclusive). Defaults to today if omitted."
 						}
 					]
 				},
-				"description": "Gets measurements within a date range. Useful for charts and consumption analysis."
+				"description": "Gets measurements within a date range. Useful for charts and consumption analysis. Date format: YYYY-MM-DD"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Measurements for Specific Date",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8084/monitoring/measurements/{{serial}}/range?startDate=2024-11-24&endDate=2024-11-24",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"measurements",
+						"{{serial}}",
+						"range"
+					],
+					"query": [
+						{
+							"key": "startDate",
+							"value": "2024-11-24",
+							"description": "Start date (YYYY-MM-DD). Set same as endDate for single day."
+						},
+						{
+							"key": "endDate",
+							"value": "2024-11-24",
+							"description": "End date (YYYY-MM-DD). Set same as startDate for single day."
+						}
+					]
+				},
+				"description": "Gets measurements for a specific single date. Set both startDate and endDate to the same date (YYYY-MM-DD format)."
 			},
 			"response": []
 		}

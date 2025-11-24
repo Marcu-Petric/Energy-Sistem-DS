@@ -3,13 +3,11 @@ package com.example.devicedatasimulator.services;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
@@ -17,61 +15,60 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 @Slf4j
 @Getter
-@Setter
 public class DeviceIdCache {
 
     private final DeviceManagementClient deviceManagementClient;
 
-    private final CopyOnWriteArrayList<UUID> deviceIds = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<String> deviceSerials = new CopyOnWriteArrayList<>();
     
     private volatile boolean initialized = false;
 
     @PostConstruct
     public void initialize() {
-        log.info("Initializing device ID cache...");
+        log.info("Initializing device serial cache...");
         refreshCache();
         
-        if (deviceIds.isEmpty() && !initialized) {
-            log.warn("Device ID cache initialized empty - device management service may be unavailable");
+        if (deviceSerials.isEmpty() && !initialized) {
+            log.warn("Device serial cache initialized empty - monitoring service may be unavailable");
         } else {
-            log.info("Device ID cache initialized with {} device IDs", deviceIds.size());
+            log.info("Device serial cache initialized with {} device serials", deviceSerials.size());
         }
     }
 
     /**
      * Periodically refreshes the cache.
-     * Runs every 3 minutes.
+     * Runs every 10 seconds (for testing - change to 180000 for production).
      * <p>
      * Best Practice:
      * - Periodic refresh keeps cache up-to-date
-     * - Exceptions propagate to global exception handler
+     * - Resilient error handling: keeps last known good state on failure
      * - Fixed delay ensures refresh happens after previous completes
      */
-    @Scheduled(fixedDelay = 180000) // 3 minutes
+    @Scheduled(fixedDelay = 30000) // 10 seconds for testing (use 180000 for production = 3 minutes)
     public void refreshCache() {
-        log.debug("Refreshing device ID cache...");
-        List<UUID> newDeviceIds = deviceManagementClient.getAllDeviceIds();
+        log.debug("Refreshing device serial cache...");
         
-        if (newDeviceIds != null && !newDeviceIds.isEmpty()) {
-            deviceIds.clear();
-            deviceIds.addAll(newDeviceIds);
-            initialized = true;
+        try {
+            List<String> newDeviceSerials = deviceManagementClient.getAllDeviceSerials();
             
-            log.info("Device ID cache refreshed successfully: {} devices", deviceIds.size());
-        } else if (initialized) {
-            log.warn("Device management service returned empty list, keeping existing cache ({} devices)", 
-                    deviceIds.size());
-        } else {
-            log.debug("Device management service returned empty list (service may not be ready yet)");
+            if (newDeviceSerials != null && !newDeviceSerials.isEmpty()) {
+                deviceSerials.clear();
+                deviceSerials.addAll(newDeviceSerials);
+                initialized = true;
+                
+                log.info("Device serial cache refreshed successfully: {} devices", deviceSerials.size());
+            } else if (initialized) {
+                log.warn("Monitoring service returned empty list, keeping existing cache ({} devices)", 
+                        deviceSerials.size());
+            } else {
+                log.debug("Monitoring service returned empty list (service may not be ready yet)");
+            }
+        } catch (Exception e) {
+            log.error("Failed to refresh device serial cache: {}. Keeping existing cache ({} devices)", 
+                    e.getMessage(), deviceSerials.size());
+            // Don't clear cache on error - keep last known good state (resilient design)
         }
     }
 
-    public void forEachDeviceId(Consumer<UUID> consumer) {
-        deviceIds.forEach(consumer);
-    }
-
-    public int getCacheSize() {
-        return deviceIds.size();
-    }
 }
 

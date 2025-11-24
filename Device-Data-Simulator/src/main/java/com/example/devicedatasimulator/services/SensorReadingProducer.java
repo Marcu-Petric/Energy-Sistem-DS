@@ -1,6 +1,5 @@
 package com.example.devicedatasimulator.services;
 
-import com.example.devicedatasimulator.config.RabbitConfig;
 import com.example.devicedatasimulator.entities.SensorData;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,17 +10,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Random;
-import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * Service for producing sensor readings.
- * 
- * Best Practice: Uses DeviceIdCache instead of direct list injection
- * - Cache is managed separately (separation of concerns)
- * - Cache handles refresh logic
- * - Producer just reads from cache (simple and fast)
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -33,45 +23,35 @@ public class SensorReadingProducer {
     @Value("${app.queue.name}")
     private String queueName;
 
-    /**
-     * Generates and sends sensor readings for all cached devices.
-     * Runs every 1 minute (60000ms).
-     * 
-     * Best Practices:
-     * - Uses streams for better error handling
-     * - Sends SensorData objects directly (RabbitTemplate auto-serializes)
-     * - Continues processing even if one device fails
-     * - Proper error logging per device
-     */
-    @Scheduled(fixedRate = 60000) // 1 minute
+    @Scheduled(fixedRate =  10000) // 10 seconds for testing (use 60000 for production = 1 minute)
     public void sendSensorReading() {
-        CopyOnWriteArrayList<UUID> deviceIds = deviceIdCache.getDeviceIds();
+        CopyOnWriteArrayList<String> deviceSerials = deviceIdCache.getDeviceSerials();
         
-        if (deviceIds.isEmpty()) {
-            log.debug("No device IDs found in cache");
+        if (deviceSerials.isEmpty()) {
+            log.debug("No device serials found in cache");
             return;
         }
 
-        deviceIds.stream()
-                .forEach(deviceId -> {
+        deviceSerials
+                .forEach(serial -> {
                     try {
-                        generateAndSendSensorReading(deviceId);
+                        generateAndSendSensorReading(serial);
                     } catch (Exception e) {
-                        log.error("Failed to send sensor reading for device {}: {}", deviceId, e.getMessage());
+                        log.error("Failed to send sensor reading for device serial {}: {}", serial, e.getMessage());
                     }
                 });
     }
 
-    private void generateAndSendSensorReading(UUID deviceId) {
+    private void generateAndSendSensorReading(String serial) {
         SensorData sensorData = new SensorData(
-                deviceId,
+                serial,
                 20 + random.nextDouble() * 10,
                 Instant.now()
         );
 
         rabbitTemplate.convertAndSend(queueName, sensorData);
         
-        log.debug("Sent sensor reading for device {}: measurement={}, timestamp={}", 
-                deviceId, sensorData.measurement(), sensorData.timestamp());
+        log.debug("Sent sensor reading for device serial {}: measurement={}, timestamp={}", 
+                serial, sensorData.measurement(), sensorData.timestamp());
     }
 }
