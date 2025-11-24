@@ -1,0 +1,231 @@
+{
+	"info": {
+		"_postman_id": "monitoring-service-collection",
+		"name": "Monitoring Service API",
+		"description": "Collection for testing Monitoring Service endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Get All Device Serials",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8084/monitoring/device",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"device"
+					]
+				},
+				"description": "Retrieves a list of all device serial numbers"
+			},
+			"response": []
+		},
+		{
+			"name": "Create Device",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"serial\": \"DEVICE-001\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8084/monitoring/device",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"device"
+					]
+				},
+				"description": "Creates a new device with the specified serial number"
+			},
+			"response": []
+		},
+		{
+			"name": "Update Device Name",
+			"request": {
+				"method": "PATCH",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Updated Device Name\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8084/monitoring/device/{{serial}}/name",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"device",
+						"{{serial}}",
+						"name"
+					]
+				},
+				"description": "Updates the name of a device by serial number"
+			},
+			"response": []
+		},
+		{
+			"name": "Delete Device",
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8084/monitoring/device/{{serial}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"device",
+						"{{serial}}"
+					]
+				},
+				"description": "Deletes a device by serial number"
+			},
+			"response": []
+		},
+		{
+			"name": "Get All Device Serials (After Create)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8084/monitoring/device",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"device"
+					]
+				},
+				"description": "Verify device was created"
+			},
+			"response": []
+		},
+		{
+			"name": "Get All Measurements by Serial",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8084/monitoring/measurements/{{serial}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"measurements",
+						"{{serial}}"
+					]
+				},
+				"description": "Gets all measurements for a device serial (no date filter)"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Measurements by Serial and Date",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8084/monitoring/measurements/{{serial}}/date?date=2024-01-15",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"measurements",
+						"{{serial}}",
+						"date"
+					],
+					"query": [
+						{
+							"key": "date",
+							"value": "2024-01-15",
+							"description": "Date in ISO format (YYYY-MM-DD). Defaults to today if omitted."
+						}
+					]
+				},
+				"description": "Gets measurements for a specific date. Perfect for daily consumption view in frontend."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Measurements by Serial and Date Range",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8084/monitoring/measurements/{{serial}}/range?startDate=2024-01-01&endDate=2024-01-31",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8084",
+					"path": [
+						"monitoring",
+						"measurements",
+						"{{serial}}",
+						"range"
+					],
+					"query": [
+						{
+							"key": "startDate",
+							"value": "2024-01-01",
+							"description": "Start date (inclusive). Defaults to 30 days ago if omitted."
+						},
+						{
+							"key": "endDate",
+							"value": "2024-01-31",
+							"description": "End date (inclusive). Defaults to today if omitted."
+						}
+					]
+				},
+				"description": "Gets measurements within a date range. Useful for charts and consumption analysis."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "serial",
+			"value": "DEVICE-001",
+			"type": "string"
+		}
+	]
+}
+
