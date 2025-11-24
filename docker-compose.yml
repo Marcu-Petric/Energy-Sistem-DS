@@ -149,6 +149,23 @@ services:
     networks:
       proxy-network:
 
+  device-data-simulator:
+    build:
+      context: ./Device-Data-Simulator
+      dockerfile: ./Dockerfile
+    container_name: device-data-simulator
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=${RABBITMQ_USER:-guest}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-YOUR_RABBITMQ_PASSWORD}
+      - MONITORING_ENDPOINT=http://monitoring-service:8080
+    depends_on:
+      - rabbitmq
+      - monitoring-service
+    networks:
+      proxy-network:
+
   front-end:
     build:
       context: ./front-end
