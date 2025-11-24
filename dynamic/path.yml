@@ -33,6 +33,17 @@ http:
       service: authorization-service-service
       priority: 10 # Higher priority than frontend catch-all
 
+    monitoring-service-api:
+      rule: "Host(`localhost`) && PathPrefix(`/api/monitoring`)" # Match requests to localhost with /api prefix
+      entryPoints:
+        - web # Listen on the web (HTTP) entry point
+      middlewares:
+        - cors-headers # Add CORS headers
+        - jwt-validation # Validate JWT token
+        - strip-api-prefix # Remove /api prefix before forwarding
+      service: monitoring-service-service
+      priority: 10 # Higher priority than frontend catch-all
+
     frontend:
       rule: "Host(`localhost`) && !PathPrefix(`/api`)" # Match all non-API requests to frontend
       entryPoints:
@@ -70,6 +81,11 @@ http:
         prefixes:
           - "/api"
 
+    strip-monitoring-prefix: # Middleware to remove /monitoring prefix
+      stripPrefix:
+        prefixes:
+          - "/monitoring"
+
     auth-basic: # Middleware for basic authentication
       basicAuth:
         users:
@@ -88,6 +104,10 @@ http:
       loadBalancer:
         servers:
           - url: "http://authorization-service:8080" # Container name solved by Docker DNS
+    monitoring-service-service:
+      loadBalancer:
+        servers:
+          - url: "http://monitoring-service:8080" # Container name solved by Docker DNS
     frontend-service:
       loadBalancer:
         servers:
