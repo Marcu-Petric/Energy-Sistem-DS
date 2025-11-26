@@ -1,0 +1,112 @@
+@startuml Deployment Diagram
+!theme plain
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+package "Docker Network (proxy-network)" {
+    
+    node "Traefik" as traefik {
+        component [Traefik Gateway\n:80, :8080] as traefik_gw
+    }
+    
+    node "Frontend" as frontend {
+        component [React Frontend] as react_app
+    }
+    
+    node "Authorization Service" as auth_service {
+        component [Spring Boot\n:8082] as auth_app
+        database "PostgreSQL\n(db-auth)\n:5432" as db_auth
+    }
+    
+    node "User Management Service" as user_service {
+        component [Spring Boot\n:8081] as user_app
+        database "PostgreSQL\n(db-user)\n:5434" as db_user
+    }
+    
+    node "Device Management Service" as device_service {
+        component [Spring Boot\n:8083] as device_app
+        database "PostgreSQL\n(db-device)\n:5433" as db_device
+    }
+    
+    node "Monitoring Service" as monitoring_service {
+        component [Spring Boot\n:8084] as monitoring_app
+        database "PostgreSQL\n(db-monitoring)\n:5435" as db_monitoring
+    }
+    
+    node "Device Data Simulator" as simulator {
+        component [Spring Boot] as simulator_app
+    }
+    
+    node "RabbitMQ" as rabbitmq {
+        component [RabbitMQ Broker\n:5672, :15672] as rabbitmq_broker
+        
+        package "Exchanges" {
+            component [synchronization.exchange\n(TopicExchange)] as sync_exchange
+        }
+        
+        package "Queues" {
+            queue "sensor.data.queue" as sensor_queue
+            queue "synchronization.authorization-service.queue" as auth_queue
+            queue "synchronization.authorization-service.delete.queue" as auth_delete_queue
+            queue "synchronization.user-management.queue" as user_queue
+            queue "synchronization.device-management.queue" as device_queue
+            queue "synchronization.device-management.delete.queue" as device_delete_queue
+            queue "synchronization.monitoring-service.queue" as monitoring_queue
+            queue "synchronization.monitoring-service.delete.queue" as monitoring_delete_queue
+        }
+    }
+}
+
+' HTTP Connections
+react_app --> traefik_gw : HTTP Requests
+traefik_gw --> auth_app : Route to Auth Service
+traefik_gw --> user_app : Route to User Service
+traefik_gw --> device_app : Route to Device Service
+traefik_gw --> monitoring_app : Route to Monitoring Service
+traefik_gw --> react_app : Serve Frontend
+
+' Database Connections
+auth_app --> db_auth : JDBC
+user_app --> db_user : JDBC
+device_app --> db_device : JDBC
+monitoring_app --> db_monitoring : JDBC
+
+' RabbitMQ Connections - Publishers
+user_app --> sync_exchange : Publish user.update.*\nuser.delete.*
+device_app --> sync_exchange : Publish device.update.*\ndevice.delete.*
+simulator_app --> sensor_queue : Publish sensor readings
+
+' RabbitMQ Connections - Consumers
+sync_exchange --> auth_queue : Route user.update.authorization_service
+sync_exchange --> auth_delete_queue : Route user.delete.authorization_service
+sync_exchange --> user_queue : Route user.update.user_management
+sync_exchange --> device_queue : Route user.update.device_management
+sync_exchange --> device_delete_queue : Route user.delete.device_management
+sync_exchange --> monitoring_queue : Route device.update.monitoring_service
+sync_exchange --> monitoring_delete_queue : Route device.delete.monitoring_service
+
+auth_queue --> auth_app : Consume user updates
+auth_delete_queue --> auth_app : Consume user deletes
+user_queue --> user_app : Consume user updates
+device_queue --> device_app : Consume user updates
+device_delete_queue --> device_app : Consume user deletes
+monitoring_queue --> monitoring_app : Consume device updates
+monitoring_delete_queue --> monitoring_app : Consume device deletes
+sensor_queue --> monitoring_app : Consume sensor readings
+
+' Simulator HTTP calls
+simulator_app --> monitoring_app : HTTP POST /api/monitoring/device
+
+note right of sync_exchange
+  Routing Keys:
+  - user.update.authorization_service
+  - user.update.user_management
+  - user.update.device_management
+  - user.delete.authorization_service
+  - user.delete.device_management
+  - device.update.monitoring_service
+  - device.delete.monitoring_service
+end note
+
+@enduml
+

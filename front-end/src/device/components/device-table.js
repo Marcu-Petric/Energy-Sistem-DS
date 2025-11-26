@@ -7,6 +7,7 @@ class DeviceTable extends React.Component {
         const devices = this.props.tableData || [];
         const showUserColumn = this.props.showUserColumn || false;
         const onDeviceClick = this.props.onDeviceClick;
+        const onHistoryClick = this.props.onHistoryClick;
 
         return (
             <Table striped hover>
@@ -33,9 +34,15 @@ class DeviceTable extends React.Component {
                                 {showUserColumn && <td>{device.userId}</td>}
                                 <td>
                                     <button 
+                                        className="btn btn-sm btn-secondary"
+                                        onClick={() => onHistoryClick && onHistoryClick(device)}
+                                        style={{marginRight: '5px'}}
+                                    >
+                                        History
+                                    </button>
+                                    <button 
                                         className="btn btn-sm btn-primary"
                                         onClick={() => onDeviceClick && onDeviceClick(device)}
-                                        style={{marginRight: '5px'}}
                                     >
                                         Edit / Delete
                                     </button>

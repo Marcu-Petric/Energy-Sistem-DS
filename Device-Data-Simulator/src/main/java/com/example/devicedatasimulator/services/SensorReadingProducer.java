@@ -23,7 +23,7 @@ public class SensorReadingProducer {
     @Value("${app.queue.name}")
     private String queueName;
 
-    @Scheduled(fixedRate =  10000) // 10 seconds for testing (use 60000 for production = 1 minute)
+    @Scheduled(fixedRate = 60000) // 3 minutes = 180000 ms
     public void sendSensorReading() {
         CopyOnWriteArrayList<String> deviceSerials = deviceIdCache.getDeviceSerials();
         

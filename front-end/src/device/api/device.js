@@ -4,7 +4,8 @@ import RestApiClient from '../../commons/api/rest-client';
 const endpoint = {
     devices: '/api/devices',
     deviceById: (id) => `/api/devices/${id}`,
-    devicesByUser: (userId) => `/api/devices/user/${userId}`,
+    // All user-related device queries are by username, not UUID
+    devicesByUser: (username) => `/api/devices/user/${username}`,
     myDevices: '/api/devices/user/me',
     maxConsumption: (id) => `/api/devices/${id}/max-consumption`,
     maxConsumptionBySerial: (serial) => `/api/devices/serial/${serial}/max-consumption`,
@@ -29,12 +30,12 @@ function getDeviceById(id, callback) {
     RestApiClient.performRequest(request, callback);
 }
 
-// Get devices by user ID (ADMIN only)
-function getDevicesByUserId(userId, callback) {
-    let request = new Request(HOST.backend_api + endpoint.devicesByUser(userId), {
+// Get devices by username (ADMIN only)
+function getDevicesByUsername(username, callback) {
+    let request = new Request(HOST.backend_api + endpoint.devicesByUser(username), {
         method: 'GET',
     });
-    console.log("Get devices by user ID URL: " + request.url);
+    console.log("Get devices by username URL: " + request.url);
     RestApiClient.performRequest(request, callback);
 }
 
@@ -121,11 +122,13 @@ function updateMaxConsumption(serial, maxConsumption, callback) {
     RestApiClient.performRequest(request, callback);
 }
 
-function createUser(userId, callback) {
+// Create user record in device management, identified by username
+function createUser(username, fullName, callback) {
     const userDTO = {
-        id: userId
+        username: username,
+        fullName: fullName || null
     };
-    
+
     let request = new Request(HOST.backend_api + endpoint.devices + '/user', {
         method: 'POST',
         headers: {
@@ -141,7 +144,7 @@ function createUser(userId, callback) {
 export {
     getAllDevices,
     getDeviceById,
-    getDevicesByUserId,
+    getDevicesByUsername,
     getMyDevices,
     createMyDevice,
     createDevice,

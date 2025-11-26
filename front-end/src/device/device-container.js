@@ -15,6 +15,7 @@ import {
 import DeviceTable from './components/device-table';
 import DeviceForm from './components/device-form';
 import DeviceEditModal from './components/device-edit-modal';
+import DeviceHistoryModal from './components/device-history-modal';
 import { tokenUtils } from '../utils/tokenUtils';
 import * as API_DEVICES from './api/device';
 import * as API_USERS from '../user/api/user';
@@ -27,6 +28,7 @@ class DeviceContainer extends React.Component {
         this.toggleForm = this.toggleForm.bind(this);
         this.toggleEditModal = this.toggleEditModal.bind(this);
         this.handleDeviceClick = this.handleDeviceClick.bind(this);
+        this.handleHistoryClick = this.handleHistoryClick.bind(this);
         this.reload = this.reload.bind(this);
         this.handleUserFilterChange = this.handleUserFilterChange.bind(this);
         this.loadAllDevices = this.loadAllDevices.bind(this);
@@ -41,6 +43,7 @@ class DeviceContainer extends React.Component {
             currentUser: currentUser,
             selected: false,
             editModalOpen: false,
+            historyModalOpen: false,
             selectedDevice: null,
             tableData: [],
             isLoaded: false,
@@ -48,7 +51,7 @@ class DeviceContainer extends React.Component {
             error: null,
             // Admin-specific state
             userList: [],
-            selectedUserId: 'all', // 'all', 'me', or specific user ID
+            selectedUserKey: 'all', // 'all', 'me', or specific username
         };
     }
 
@@ -70,15 +73,15 @@ class DeviceContainer extends React.Component {
     }
 
     fetchDevices() {
-        const { isAdmin, selectedUserId } = this.state;
+        const { isAdmin, selectedUserKey } = this.state;
 
         if (isAdmin) {
-            if (selectedUserId === 'all') {
+            if (selectedUserKey === 'all') {
                 this.loadAllDevices();
-            } else if (selectedUserId === 'me') {
+            } else if (selectedUserKey === 'me') {
                 this.loadMyDevices();
             } else {
-                this.loadDevicesByUser(selectedUserId);
+                this.loadDevicesByUser(selectedUserKey);
             }
         } else {
             // USER: always load own devices
@@ -124,8 +127,8 @@ class DeviceContainer extends React.Component {
         });
     }
 
-    loadDevicesByUser(userId) {
-        API_DEVICES.getDevicesByUserId(userId, (result, status, err) => {
+    loadDevicesByUser(username) {
+        API_DEVICES.getDevicesByUsername(username, (result, status, err) => {
             if (result !== null && status === 200) {
                 this.setState({
                     tableData: result,
@@ -144,9 +147,9 @@ class DeviceContainer extends React.Component {
     }
 
     handleUserFilterChange(event) {
-        const selectedUserId = event.target.value;
+        const selectedUserKey = event.target.value;
         this.setState({
-            selectedUserId: selectedUserId,
+            selectedUserKey: selectedUserKey,
             isLoaded: false
         }, () => {
             this.fetchDevices();
@@ -161,6 +164,13 @@ class DeviceContainer extends React.Component {
         this.setState({
             editModalOpen: !this.state.editModalOpen,
             selectedDevice: null
+        });
+    }
+
+    handleHistoryClick(device) {
+        this.setState({
+            selectedDevice: device,
+            historyModalOpen: true
         });
     }
 
@@ -180,7 +190,7 @@ class DeviceContainer extends React.Component {
     }
 
     render() {
-        const { isAdmin, userList, selectedUserId, currentUser } = this.state;
+        const { isAdmin, userList, selectedUserKey, currentUser } = this.state;
 
         return (
             <div>
@@ -209,15 +219,15 @@ class DeviceContainer extends React.Component {
                                         type="select"
                                         name="userFilter"
                                         id="userFilter"
-                                        value={selectedUserId}
+                                        value={selectedUserKey}
                                         onChange={this.handleUserFilterChange}
                                     >
                                         <option value="all">All Devices</option>
                                         <option value="me">My Devices</option>
                                         <optgroup label="Users">
                                             {userList.map(user => (
-                                                <option key={user.id} value={user.id}>
-                                                    {user.name} ({user.id})
+                                                <option key={user.username} value={user.username}>
+                                                    {user.name} ({user.username})
                                                 </option>
                                             ))}
                                         </optgroup>
@@ -241,8 +251,9 @@ class DeviceContainer extends React.Component {
                             {this.state.isLoaded && (
                                 <DeviceTable 
                                     tableData={this.state.tableData}
-                                    showUserColumn={isAdmin && selectedUserId === 'all'}
+                                    showUserColumn={isAdmin && selectedUserKey === 'all'}
                                     onDeviceClick={this.handleDeviceClick}
+                                    onHistoryClick={this.handleHistoryClick}
                                 />
                             )}
                             
@@ -275,6 +286,12 @@ class DeviceContainer extends React.Component {
                     isAdmin={isAdmin}
                     onUpdate={this.fetchDevices.bind(this)}
                     onDelete={this.fetchDevices.bind(this)}
+                />
+
+                <DeviceHistoryModal 
+                    isOpen={this.state.historyModalOpen}
+                    toggle={() => this.setState({ historyModalOpen: false, selectedDevice: null })}
+                    device={this.state.selectedDevice}
                 />
             </div>
         );

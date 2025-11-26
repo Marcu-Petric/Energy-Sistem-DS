@@ -8,6 +8,7 @@ import {
     Input
 } from 'reactstrap';
 import * as API_DEVICES from '../api/device';
+import * as API_MONITORING from '../../monitoring/api/monitoring';
 import { tokenUtils } from '../../utils/tokenUtils';
 import APIResponseErrorMessage from "../../commons/errorhandling/api-response-error-message";
 
@@ -18,14 +19,20 @@ class DeviceForm extends React.Component {
         this.handleSubmit = this.handleSubmit.bind(this);
         this.handleChange = this.handleChange.bind(this);
 
-        // Get current user's ID from token
+        // Get current user's data from token
         const currentUser = tokenUtils.getUserFromToken();
-        const currentUserId = currentUser ? currentUser.id : '';
+        const currentUsername = currentUser ? currentUser.username : '';
+
+        const generateSerial = () => {
+            return 'DEV-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        };
 
         this.state = {
+            serial: generateSerial(),
             name: '',
             maximumConsumption: '',
-            userId: currentUserId, // Default to current user's ID
+            // For admin: selected username; for regular user this is not used by backend
+            username: currentUsername,
             errorStatus: 0,
             error: null,
             loading: false
@@ -44,34 +51,55 @@ class DeviceForm extends React.Component {
 
         const currentUser = tokenUtils.getUserFromToken();
 
-        if (this.props.isAdmin) {
-            const deviceData = {
-                userId: this.state.userId,
-                name: this.state.name,
-                maximumConsumption: parseFloat(this.state.maximumConsumption)
-            };
+        const serial = this.state.serial;
+        const maxConsumptionValue = parseFloat(this.state.maximumConsumption);
 
-            API_DEVICES.createDevice(deviceData, (result, status, err) => {
-                this.handleCreateResponse(result, status, err, currentUser);
-            });
-        } else {
-            const deviceData = {
-                name: this.state.name,
-                maximumConsumption: parseFloat(this.state.maximumConsumption)
-            };
+        // 1) Always create device in monitoring service first (by serial)
+        API_MONITORING.createDevice(serial, (monitorResult, monitorStatus, monitorErr) => {
+            if (!(monitorResult !== null && (monitorStatus === 200 || monitorStatus === 201))) {
+                this.setState({
+                    errorStatus: monitorStatus,
+                    error: monitorErr || { message: 'Failed to create device in monitoring service' },
+                    loading: false
+                });
+                return; // do not call device-management if monitoring failed
+            }
 
-            API_DEVICES.createMyDevice(deviceData, (result, status, err) => {
-                this.handleCreateResponse(result, status, err, currentUser);
-            });
-        }
+            // 2) Wait a bit to let monitoring commit, then create device in device-management
+            setTimeout(() => {
+                if (this.props.isAdmin) {
+                    const deviceData = {
+                        username: this.state.username,
+                        serial: serial,
+                        name: this.state.name,
+                        maximumConsumption: maxConsumptionValue
+                    };
+
+                    API_DEVICES.createDevice(deviceData, (result, status, err) => {
+                        this.handleCreateResponse(result, status, err, currentUser);
+                    });
+                } else {
+                    const deviceData = {
+                        serial: serial,
+                        name: this.state.name,
+                        maximumConsumption: maxConsumptionValue
+                    };
+
+                    API_DEVICES.createMyDevice(deviceData, (result, status, err) => {
+                        this.handleCreateResponse(result, status, err, currentUser);
+                    });
+                }
+            }, 2000); // 2 second delay before calling device-management
+        });
     }
 
     handleCreateResponse(result, status, err, currentUser) {
         if (result !== null && (status === 200 || status === 201)) {
             this.setState({
+                serial: '',
                 name: '',
                 maximumConsumption: '',
-                userId: currentUser ? currentUser.id : '',
+                username: currentUser ? currentUser.username : '',
                 loading: false
             });
             
@@ -98,6 +126,20 @@ class DeviceForm extends React.Component {
                 }
 
                 <form onSubmit={this.handleSubmit}>
+                    <FormGroup>
+                        <Label for="serial">Device Serial *</Label>
+                        <Input
+                            type="text"
+                            name="serial"
+                            id="serial"
+                            placeholder="Enter device serial"
+                            value={this.state.serial}
+                            onChange={this.handleChange}
+                            required
+                            disabled={this.state.loading}
+                        />
+                    </FormGroup>
+
                     <FormGroup>
                         <Label for="name">Device Name *</Label>
                         <Input
@@ -129,21 +171,21 @@ class DeviceForm extends React.Component {
                     </FormGroup>
 
                     {this.props.isAdmin && this.props.userList && (
-                        <FormGroup>
-                            <Label for="userId">Assign to User *</Label>
+                                <FormGroup>
+                            <Label for="username">Assign to User *</Label>
                             <Input
                                 type="select"
-                                name="userId"
-                                id="userId"
-                                value={this.state.userId}
+                                name="username"
+                                id="username"
+                                value={this.state.username}
                                 onChange={this.handleChange}
                                 required
                                 disabled={this.state.loading}
                             >
                                 <option value="">-- Select User --</option>
                                 {this.props.userList.map(user => (
-                                    <option key={user.id} value={user.id}>
-                                        {user.name} ({user.id})
+                                    <option key={user.username} value={user.username}>
+                                        {user.name} ({user.username})
                                     </option>
                                 ))}
                             </Input>

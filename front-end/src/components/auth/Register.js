@@ -99,39 +99,40 @@ class Register extends React.Component {
                 tokenUtils.setToken(registrationToken);
                 
                 const user = tokenUtils.getUserFromToken();
-                
-                const userProfile = {
-                    id: user.id,
-                    name: this.state.name,
-                    birthdate: this.state.birthdate
-                };
-                
-                API_USERS.postUser(userProfile, (userResult, userStatus, userErr) => {
-                    if (userResult !== null && (userStatus === 200 || userStatus === 201)) {
-                        API_DEVICES.createUser(user.id, (deviceResult, deviceStatus, deviceErr) => {
-                            if (deviceResult !== null && (deviceStatus === 200 || deviceStatus === 201)) {
+
+                // 1) Create user record in device_management (by username)
+                API_DEVICES.createUser(user.username, this.state.name, (deviceResult, deviceStatus, deviceErr) => {
+                    if (deviceResult !== null && (deviceStatus === 200 || deviceStatus === 201)) {
+                        
+                        // 2) Create user profile in user_management (last, by username)
+                        const userProfile = {
+                            username: user.username,
+                            name: this.state.name,
+                            birthdate: this.state.birthdate
+                        };
+
+                        API_USERS.postUser(userProfile, (userResult, userStatus, userErr) => {
+                            if (userResult !== null && (userStatus === 200 || userStatus === 201)) {
                                 window.location.href = '/';
                             } else {
-                                console.error("[ROLLBACK] Device management creation failed, rolling back all services...");
-                                rollbackUserManagement(() => {
-                                    rollbackAuthUser(registrationToken, () => {
-                                        tokenUtils.removeToken();
-                                        this.setState({
-                                            errorStatus: deviceStatus,
-                                            error: deviceErr || { message: 'User created in auth and user_management, but device_management failed. All changes have been rolled back.' },
-                                            loading: false
-                                        });
+                                console.error("[ROLLBACK] User management creation failed, rolling back auth service...");
+                                rollbackAuthUser(registrationToken, () => {
+                                    tokenUtils.removeToken();
+                                    this.setState({
+                                        errorStatus: userStatus,
+                                        error: userErr || { message: 'User created in auth and device_management, but user_management failed. Auth user has been rolled back.' },
+                                        loading: false
                                     });
                                 });
                             }
                         });
                     } else {
-                        console.error("[ROLLBACK] User management creation failed, rolling back auth service...");
+                        console.error("[ROLLBACK] Device management creation failed, rolling back auth service...");
                         rollbackAuthUser(registrationToken, () => {
                             tokenUtils.removeToken();
                             this.setState({
-                                errorStatus: userStatus,
-                                error: userErr || { message: 'User created in auth service, but user_management failed. User has been rolled back. Please try again.' },
+                                errorStatus: deviceStatus,
+                                error: deviceErr || { message: 'User created in auth service, but device_management failed. Auth user has been rolled back.' },
                                 loading: false
                             });
                         });

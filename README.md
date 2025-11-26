@@ -105,6 +105,55 @@ Swagger/OpenAPI documentation is available for all services:
 
 All Swagger endpoints are publicly accessible (no authentication required).
 
+### RabbitMQ Message Queue System
+
+The system uses **RabbitMQ** for asynchronous communication between services. This ensures data synchronization across microservices when users or devices are created, updated, or deleted.
+
+#### Exchange & Routing
+
+- **Exchange**: `synchronization.exchange` (Topic Exchange)
+- Messages are published to the exchange with **routing keys**
+- The exchange routes messages to queues based on routing key patterns
+
+#### Queue Connections
+
+**User Update Events** (published by User Management Service):
+- `user.update.authorization_service` → `synchronization.authorization-service.queue` → Authorization Service
+- `user.update.device_management` → `synchronization.device-management.queue` → Device Management Service
+
+**Note**: The queue `synchronization.user-management.queue` (routing key: `user.update.user_management`) is configured and has a listener, but **no service currently publishes to it**. This appears to be unused code - User Management Service only publishes `UserNameUpdateDTO` messages (name-only updates) to authorization and device-management services, not full `UserUpdateDTO` messages.
+
+**User Delete Events** (published by User Management Service):
+- `user.delete.authorization_service` → `synchronization.authorization-service.delete.queue` → Authorization Service
+- `user.delete.device_management` → `synchronization.device-management.delete.queue` → Device Management Service
+
+**Device Update Events** (published by Device Management Service):
+- `device.update.monitoring_service` → `synchronization.monitoring-service.queue` → Monitoring Service
+
+**Device Delete Events** (published by Device Management Service):
+- `device.delete.monitoring_service` → `synchronization.monitoring-service.delete.queue` → Monitoring Service
+
+**Sensor Data** (published by Device Data Simulator):
+- Direct queue: `sensor.data.queue` → Monitoring Service
+
+#### Message Flow Examples
+
+**When a user is created:**
+1. User Management Service publishes `user.update.*` messages
+2. Authorization Service receives update → syncs user data
+3. Device Management Service receives update → creates user record
+
+**When a device is created:**
+1. Device Management Service publishes `device.update.monitoring_service`
+2. Monitoring Service receives update → creates device record
+
+**When a user is deleted:**
+1. User Management Service publishes `user.delete.*` messages
+2. Authorization Service deletes user credentials
+3. Device Management Service deletes user and all their devices
+4. Device Management Service then publishes `device.delete.*` for each deleted device
+5. Monitoring Service receives device delete → removes device and all measurements
+
 ## Running the Application
 
 ### Deployment Architecture
@@ -164,6 +213,27 @@ A1/
 ├── traefik.yml               # Traefik configuration
 └── dynamic/                  # Traefik dynamic routing rules
 ```
+
+## Recent Changes
+
+### Username & Serial-Based Operations
+- **All frontend operations use usernames** instead of IDs (IDs differ between services)
+- **Device updates use serial numbers** instead of IDs (serial is consistent across services)
+- Backend endpoints updated to support username/serial-based operations
+
+### Request Ordering
+- **User Creation**: Auth Service → Device Management → User Management (last, propagates to others)
+- **Device Creation**: Monitoring Service → Device Management (so changes can propagate)
+- Frontend stops subsequent requests if any step fails
+
+### Device History Feature
+- Users can view historical energy consumption per device
+- Line chart showing kWh consumption over one day
+- Select date from calendar, view data by minute
+
+### Other Updates
+- Data simulator sends readings every 3 minutes
+- Postman collection updated for username-based operations
 
 ## Technology Stack
 

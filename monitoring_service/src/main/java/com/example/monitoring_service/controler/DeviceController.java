@@ -1,8 +1,6 @@
 package com.example.monitoring_service.controler;
 
-import com.example.monitoring_service.entity.DeviceEntity;
 import com.example.monitoring_service.entity.dto.DeviceCreateDTO;
-import com.example.monitoring_service.entity.dto.DeviceNameUpdateDTO;
 import com.example.monitoring_service.entity.dto.DeviceUpdateDTO;
 import com.example.monitoring_service.service.DeviceService;
 import jakarta.validation.Valid;
@@ -48,15 +46,5 @@ public class DeviceController {
         log.info("Delete device request received for serial {}", serial);
         deviceService.deleteBySerial(serial);
         return ResponseEntity.noContent().build();
-    }
-
-    @PatchMapping("/device/{serial}/name")
-    @PreAuthorize("hasAnyRole('USER','ADMIN')")
-    public ResponseEntity<DeviceEntity> updateDeviceName(
-            @PathVariable String serial,
-            @Valid @RequestBody DeviceNameUpdateDTO deviceNameUpdateDTO) {
-        log.info("Update device name request received for serial {} to {}", serial, deviceNameUpdateDTO.getName());
-        DeviceEntity updatedDevice = deviceService.updateName(serial, deviceNameUpdateDTO);
-        return ResponseEntity.ok(updatedDevice);
     }
 }

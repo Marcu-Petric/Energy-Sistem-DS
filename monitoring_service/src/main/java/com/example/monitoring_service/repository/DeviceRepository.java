@@ -11,5 +11,6 @@ import java.util.UUID;
 public interface DeviceRepository extends JpaRepository<DeviceEntity, UUID> {
     Optional<DeviceEntity> findBySerial(String serial);
     boolean existsBySerial(String serial);
+    void deleteBySerial(String serial);
 }
 

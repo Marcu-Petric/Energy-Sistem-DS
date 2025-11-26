@@ -2,7 +2,6 @@ package com.example.monitoring_service.service;
 
 import com.example.monitoring_service.entity.DeviceEntity;
 import com.example.monitoring_service.entity.dto.DeviceCreateDTO;
-import com.example.monitoring_service.entity.dto.DeviceNameUpdateDTO;
 import com.example.monitoring_service.entity.dto.DeviceUpdateDTO;
 import com.example.monitoring_service.repository.DeviceRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -47,14 +46,5 @@ public class DeviceService {
         log.debug("Device with serial {} deleted", serial);
     }
 
-    public DeviceEntity updateName(String serial, DeviceNameUpdateDTO deviceNameUpdateDTO) {
-        log.debug("Updating name for device with serial {} to {}", serial, deviceNameUpdateDTO.getName());
-        DeviceEntity device = deviceRepository.findBySerial(serial)
-                .orElseThrow(() -> new EntityNotFoundException("Device with serial " + serial + " not found"));
-        
-        device.setName(deviceNameUpdateDTO.getName());
-        DeviceEntity updatedDevice = deviceRepository.save(device);
-        log.debug("Device with serial {} name updated to {}", serial, updatedDevice.getName());
-        return updatedDevice;
-    }
+    // Name is no longer stored in monitoring_service; only serial and maximumConsumption are tracked.
 }

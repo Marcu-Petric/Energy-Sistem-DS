@@ -120,19 +120,20 @@ class AdminUserForm extends React.Component {
         API_AUTH.register(registerData, (result, status, err) => {
             if (result !== null && (status === 200 || status === 201)) {
                 const newUserToken = result.token;
-                const decoded = tokenUtils.decodeToken(newUserToken);
-                const newUserId = decoded.sub;
-                
-                const userProfile = {
-                    id: newUserId,
-                    name: this.state.name,
-                    birthdate: this.state.birthdate
-                };
-                
-                API_USERS.postUser(userProfile, (userResult, userStatus, userErr) => {
-                    if (userResult !== null && (userStatus === 200 || userStatus === 201)) {
-                        API_DEVICES.createUser(newUserId, (deviceResult, deviceStatus, deviceErr) => {
-                            if (deviceResult !== null && (deviceStatus === 200 || deviceStatus === 201)) {
+
+                // 1) Create user record in device_management (by username)
+                API_DEVICES.createUser(registerData.username, this.state.name, (deviceResult, deviceStatus, deviceErr) => {
+                    if (deviceResult !== null && (deviceStatus === 200 || deviceStatus === 201)) {
+
+                        // 2) Create user profile in user_management (last, by username)
+                        const userProfile = {
+                            username: registerData.username,
+                            name: this.state.name,
+                            birthdate: this.state.birthdate
+                        };
+
+                        API_USERS.postUser(userProfile, (userResult, userStatus, userErr) => {
+                            if (userResult !== null && (userStatus === 200 || userStatus === 201)) {
                                 this.setState({
                                     loading: false,
                                     isOpen: false,
@@ -148,27 +149,22 @@ class AdminUserForm extends React.Component {
                                     this.props.reloadHandler();
                                 }
                             } else {
-                                console.error("[ROLLBACK] Device management creation failed, rolling back all services...");
-                                const tempToken = result.token;
-                                tokenUtils.setToken(tempToken);
-                                rollbackUserManagement(() => {
-                                    rollbackAuthUser(newUserToken, () => {
-                                        tokenUtils.removeToken();
-                                        this.setState({
-                                            errorStatus: deviceStatus || userStatus,
-                                            error: deviceErr || { message: 'User created in auth and user_management, but device_management failed. All changes have been rolled back.' },
-                                            loading: false
-                                        });
+                                console.error("[ROLLBACK] User management creation failed, rolling back auth service...");
+                                rollbackAuthUser(newUserToken, () => {
+                                    this.setState({
+                                        errorStatus: userStatus,
+                                        error: userErr || { message: 'User created in auth and device_management, but user_management failed. Auth user has been rolled back.' },
+                                        loading: false
                                     });
                                 });
                             }
                         });
                     } else {
-                        console.error("[ROLLBACK] User management creation failed, rolling back auth service...");
+                        console.error("[ROLLBACK] Device management creation failed, rolling back auth service...");
                         rollbackAuthUser(newUserToken, () => {
                             this.setState({
-                                errorStatus: userStatus,
-                                error: userErr || { message: 'User created in auth service, but user_management failed. User has been rolled back.' },
+                                errorStatus: deviceStatus || status,
+                                error: deviceErr || { message: 'User created in auth service, but device_management failed. Auth user has been rolled back.' },
                                 loading: false
                             });
                         });

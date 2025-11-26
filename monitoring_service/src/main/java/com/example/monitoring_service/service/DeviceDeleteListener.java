@@ -18,7 +18,8 @@ public class DeviceDeleteListener {
     private final DeviceRepository deviceRepository;
     private final MeasurementRepository measurementRepository;
 
-    @RabbitListener(queues = "${app.queue.synchronization.monitoring-service.name}")
+    @RabbitListener(queues = "${app.queue.synchronization.monitoring-service.delete.name}")
+    @Transactional
     public void handleDeviceDelete(DeviceDeleteDTO deviceDeleteDTO) {
         log.info("Received device delete request for serial: {}", deviceDeleteDTO.getSerial());
         
@@ -28,25 +29,14 @@ public class DeviceDeleteListener {
             log.warn("Device with serial {} does not exist in monitoring_service. Ignoring delete.", serial);
             return;
         }
-        
-        deleteDeviceAndMeasurements(serial);
-        
-        log.info("Successfully deleted device with serial {} and all its measurements", serial);
-    }
 
-    @Transactional
-    public void deleteDeviceAndMeasurements(String serial) {
         measurementRepository.deleteBySerial(serial);
         log.debug("Deleted all measurements for serial: {}", serial);
-        
-        deviceRepository.findBySerial(serial)
-                .ifPresentOrElse(
-                        device -> {
-                            deviceRepository.delete(device);
-                            log.debug("Deleted device with serial: {}", serial);
-                        },
-                        () -> log.warn("Device with serial {} not found for deletion", serial)
-                );
+
+        deviceRepository.deleteBySerial(serial);
+        log.debug("Deleted device entity with serial: {}", serial);
+
+        log.info("Successfully deleted device with serial {} and all its measurements", serial);
     }
 }
 
