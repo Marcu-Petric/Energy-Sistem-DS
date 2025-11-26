@@ -46,18 +46,18 @@ function deleteMe(callback) {
     RestApiClient.performRequest(request, callback);
 }
 
-function deleteUser(params, callback){
-    let request = new Request(HOST.backend_api + endpoint.user + params.id, {
+function deleteUserByUsername(username, callback){
+    let request = new Request(HOST.backend_api + endpoint.user + '/by-username/' + username, {
         method: 'DELETE'
     });
 
-    console.log(request.url);
+    console.log("Delete user by username URL: " + request.url);
     RestApiClient.performRequest(request, callback);
 }
 
-// Update user name (ADMIN only)
-function updateUserName(id, nameData, callback) {
-    let request = new Request(HOST.backend_api + endpoint.user + '/' + id + '/name', {
+// Update user name by username (ADMIN only)
+function updateUserName(username, nameData, callback) {
+    let request = new Request(HOST.backend_api + endpoint.user + '/by-username/' + username + '/name', {
         method: 'PATCH',
         headers: {
             'Accept': 'application/json',
@@ -75,6 +75,6 @@ export {
     getUserById,
     postUser,
     deleteMe,
-    deleteUser,
+    deleteUserByUsername,
     updateUserName
 };

@@ -1,6 +1,6 @@
 package com.example.device_management.model.dtos;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -12,6 +12,10 @@ import java.util.UUID;
 @AllArgsConstructor
 public class UserDTO {
 
-    @NotNull(message = "Id value must not be null")
     private UUID id;
+
+    @NotBlank(message = "Username must not be blank")
+    private String username;
+
+    private String fullName;
 }

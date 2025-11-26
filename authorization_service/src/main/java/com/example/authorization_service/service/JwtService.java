@@ -56,7 +56,8 @@ public class JwtService {
         return new UserDTO(
                 UUID.fromString(claims.getSubject()),
                 claims.get("username", String.class),
-                claims.get("role", String.class)
+                claims.get("role", String.class),
+                null // Name is not stored in token
         );
     }
 }

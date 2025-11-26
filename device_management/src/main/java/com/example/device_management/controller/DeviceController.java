@@ -67,24 +67,22 @@ public class DeviceController {
     })
     public ResponseEntity<List<DeviceDTO>> getDevicesByCurrentUser(
             HttpServletRequest request) {
-        String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
-        UUID userId = UUID.fromString(userIdStr);
-        log.info("Get devices by current user request received '{}' (ID: {})", username, userId);
-        return ResponseEntity.ok(deviceService.getDevicesByUser(userId));
+        log.info("Get devices by current user request received '{}'", username);
+        return ResponseEntity.ok(deviceService.getDevicesByUser(username));
     }
 
-    @GetMapping("/user/{userId}")
+    @GetMapping("/user/{username}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Get devices by user ID", description = "Retrieves all devices belonging to a specific user. Admin only.")
+    @Operation(summary = "Get devices by username", description = "Retrieves all devices belonging to a specific user. Admin only.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved devices for user"),
             @ApiResponse(responseCode = "403", description = "Access denied - Admin role required")
     })
     public ResponseEntity<List<DeviceDTO>> getDevicesByUser(
-            @PathVariable UUID userId) {
-        log.info("Get devices by user request received on /devices/user/{} endpoint", userId);
-        return ResponseEntity.ok(deviceService.getDevicesByUser(userId));
+            @PathVariable String username) {
+        log.info("Get devices by user request received on /devices/user/{} endpoint", username);
+        return ResponseEntity.ok(deviceService.getDevicesByUser(username));
     }
 
     @PostMapping("/user")
@@ -100,8 +98,8 @@ public class DeviceController {
         UserDTO createdUser = userService.createUser(userDTO);
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
-                .path("{id}")
-                .buildAndExpand(userDTO.getId())
+                .path("/{username}")
+                .buildAndExpand(createdUser.getUsername())
                 .toUri();
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -111,7 +109,7 @@ public class DeviceController {
 
     @PostMapping("/my-device")
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
-    @Operation(summary = "Create device for current user", description = "Creates a new device for the currently authenticated user. User ID is automatically extracted from JWT token.")
+    @Operation(summary = "Create device for current user", description = "Creates a new device for the currently authenticated user. Username is automatically extracted from JWT token.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Device successfully created"),
             @ApiResponse(responseCode = "400", description = "Invalid device data"),
@@ -121,14 +119,12 @@ public class DeviceController {
             @Valid @RequestBody DeviceCreateDTO deviceCreateDTO,
             HttpServletRequest request) {
 
-        String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
-        UUID currentUserId = UUID.fromString(userIdStr);
 
-        log.info("USER '{}' (ID: {}) is creating device for themselves: {}",
-                username, currentUserId, deviceCreateDTO);
+        log.info("USER '{}' is creating device for themselves: {}",
+                username, deviceCreateDTO);
 
-        DeviceDTO device = deviceService.createDeviceForUser(deviceCreateDTO, currentUserId);
+        DeviceDTO device = deviceService.createDeviceForUser(deviceCreateDTO, username);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -168,7 +164,7 @@ public class DeviceController {
 
     @DeleteMapping("/my-device/{id}")
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
-    @Operation(summary = "Delete own device", description = "Deletes a device owned by the currently authenticated user. Ownership is verified by device ID and user ID.")
+    @Operation(summary = "Delete own device", description = "Deletes a device owned by the currently authenticated user. Ownership is verified by device ID and username.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Device successfully deleted"),
             @ApiResponse(responseCode = "403", description = "Access denied - Device does not belong to user"),
@@ -178,12 +174,10 @@ public class DeviceController {
             @PathVariable UUID id,
             HttpServletRequest request) {
 
-        String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
-        UUID currentUserId = UUID.fromString(userIdStr);
 
-        log.info("USER '{}' (ID: {}) is deleting their device with id: {}", username, currentUserId, id);
-        deviceService.deleteMyDevice(id, currentUserId);
+        log.info("USER '{}' is deleting their device with id: {}", username, id);
+        deviceService.deleteMyDevice(id, username);
         return ResponseEntity.noContent().build();
     }
 
@@ -215,13 +209,32 @@ public class DeviceController {
             @Valid @RequestBody MaxConsumptionDTO maxConsumption,
             HttpServletRequest request) {
 
-        String userIdStr = request.getHeader("X-User-ID");
         String username = request.getHeader("X-Username");
-        UUID currentUserId = UUID.fromString(userIdStr);
 
-        log.info("USER '{}' (ID: {}) is updating max consumption for their device {} to {}",
-                username, currentUserId, id, maxConsumption.getMaximumConsumption());
-        return ResponseEntity.ok(deviceService.updateMyDeviceMaxConsumption(id, currentUserId, maxConsumption));
+        log.info("USER '{}' is updating max consumption for their device {} to {}",
+                username, id, maxConsumption.getMaximumConsumption());
+        return ResponseEntity.ok(deviceService.updateMyDeviceMaxConsumption(id, username, maxConsumption));
+    }
+
+    @PatchMapping("/my-device/serial/{serial}/max-consumption")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
+    @Operation(summary = "Update own device max consumption by serial", description = "Updates the max consumption of a device owned by the current user, identified by serial.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Device max consumption successfully updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid consumption data"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Device does not belong to user"),
+            @ApiResponse(responseCode = "404", description = "Device not found")
+    })
+    public ResponseEntity<DeviceDTO> updateMyDeviceMaxConsumptionBySerial(
+            @PathVariable String serial,
+            @Valid @RequestBody MaxConsumptionDTO maxConsumption,
+            HttpServletRequest request) {
+
+        String username = request.getHeader("X-Username");
+
+        log.info("USER '{}' is updating max consumption for their device with serial {} to {}",
+                username, serial, maxConsumption.getMaximumConsumption());
+        return ResponseEntity.ok(deviceService.updateMyDeviceMaxConsumptionBySerial(serial, username, maxConsumption));
     }
 
     @PatchMapping("/{id}/max-consumption")
@@ -238,6 +251,22 @@ public class DeviceController {
             @Valid @RequestBody MaxConsumptionDTO maxConsumption) {
         log.info("ADMIN updating max consumption for device {} to {}", id, maxConsumption.getMaximumConsumption());
         return ResponseEntity.ok(deviceService.updateMaxConsumption(id, maxConsumption));
+    }
+
+    @PatchMapping("/serial/{serial}/max-consumption")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Update device max consumption by serial", description = "Updates the maximum consumption of a device by its serial. Admin only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Device max consumption successfully updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid consumption data"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Admin role required"),
+            @ApiResponse(responseCode = "404", description = "Device not found")
+    })
+    public ResponseEntity<DeviceDTO> updateMaxConsumptionBySerial(
+            @PathVariable String serial,
+            @Valid @RequestBody MaxConsumptionDTO maxConsumption) {
+        log.info("ADMIN updating max consumption for device with serial {} to {}", serial, maxConsumption.getMaximumConsumption());
+        return ResponseEntity.ok(deviceService.updateMaxConsumptionBySerial(serial, maxConsumption));
     }
 
 

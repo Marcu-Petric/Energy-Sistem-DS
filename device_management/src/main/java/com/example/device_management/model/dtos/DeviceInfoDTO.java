@@ -14,8 +14,11 @@ import java.util.UUID;
 @AllArgsConstructor
 public class DeviceInfoDTO {
 
-    @NotNull(message = "userId must not be null")
-    private UUID userId;
+    @NotBlank(message = "Username must not be blank")
+    private String username;
+
+    @NotBlank(message = "Device serial must not be blank")
+    private String serial;
 
     @NotBlank(message = "Device name must not be blank")
     private String name;

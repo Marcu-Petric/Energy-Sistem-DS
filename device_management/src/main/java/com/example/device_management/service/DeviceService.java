@@ -22,6 +22,7 @@ public class DeviceService {
 
     private final DeviceRepository deviceRepository;
     private final UserService userService;
+    private final DeviceSyncPublisher deviceSyncPublisher;
 
     public List<DeviceDTO> getAllDevices() {
         log.debug("Getting all devices");
@@ -42,25 +43,32 @@ public class DeviceService {
 
     public DeviceDTO createDevice(@Valid DeviceInfoDTO deviceDTO) {
         log.debug("Creating device {}", deviceDTO);
-        userService.validateUserExists(deviceDTO.getUserId());
+        userService.validateUserExists(deviceDTO.getUsername());
         var device = DeviceBuilder.toDeviceEntity(deviceDTO);
         var savedDevice = deviceRepository.save(device);
         log.debug("Created device {}", savedDevice);
+        
+        deviceSyncPublisher.publishDeviceUpdate(savedDevice.getSerial(), savedDevice.getMaximumConsumption());
+        
         return DeviceBuilder.toDeviceDTO(savedDevice);
     }
 
-    public DeviceDTO createDeviceForUser(@Valid DeviceCreateDTO deviceCreateDTO, UUID userId) {
-        log.debug("Creating device {} for user {}", deviceCreateDTO, userId);
+    public DeviceDTO createDeviceForUser(@Valid DeviceCreateDTO deviceCreateDTO, String username) {
+        log.debug("Creating device {} for user {}", deviceCreateDTO, username);
 
         DeviceInfoDTO deviceInfoDTO = new DeviceInfoDTO(
-                userId,
+                username,
+                deviceCreateDTO.getSerial(),
                 deviceCreateDTO.getName(),
                 deviceCreateDTO.getMaximumConsumption()
         );
 
         var device = DeviceBuilder.toDeviceEntity(deviceInfoDTO);
         var savedDevice = deviceRepository.save(device);
-        log.debug("Created device {} for user {}", savedDevice, userId);
+        log.debug("Created device {} for user {}", savedDevice, username);
+
+        deviceSyncPublisher.publishDeviceUpdate(savedDevice.getSerial(), savedDevice.getMaximumConsumption());
+        
         return DeviceBuilder.toDeviceDTO(savedDevice);
     }
 
@@ -68,19 +76,26 @@ public class DeviceService {
         log.debug("Deleting device with id {}", id);
         var device = deviceRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Device with id %s not found", id)));
+        
+        String serial = device.getSerial();
         deviceRepository.delete(device);
         log.debug("Deleted device with id {}", id);
+        
+        deviceSyncPublisher.publishDeviceDelete(serial);
     }
 
-    public void deleteMyDevice(UUID deviceId, UUID currentUserId) {
-        log.debug("User {} deleting their device with id {}", currentUserId, deviceId);
+    public void deleteMyDevice(UUID deviceId, String username) {
+        log.debug("User {} deleting their device with id {}", username, deviceId);
 
-        var device = deviceRepository.findByIdAndUserId(deviceId, currentUserId)
+        var device = deviceRepository.findByIdAndUsername(deviceId, username)
                 .orElseThrow(() -> new EntityNotFoundException(
-                        String.format("Device with id %s not found for user %s", deviceId, currentUserId)));
+                        String.format("Device with id %s not found for user %s", deviceId, username)));
 
+        String serial = device.getSerial();
         deviceRepository.delete(device);
-        log.debug("User {} deleted device with id {}", currentUserId, deviceId);
+        log.debug("User {} deleted device with id {}", username, deviceId);
+        
+        deviceSyncPublisher.publishDeviceDelete(serial);
     }
 
     public DeviceDTO updateMaxConsumption(UUID id, @Valid MaxConsumptionDTO maxConsumption) {
@@ -90,26 +105,62 @@ public class DeviceService {
         device.setMaximumConsumption(maxConsumption.getMaximumConsumption());
         var updatedDevice = deviceRepository.save(device);
         log.debug("Updated device {}", updatedDevice);
+        
+        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption());
+        
         return DeviceBuilder.toDeviceDTO(updatedDevice);
     }
 
-    public DeviceDTO updateMyDeviceMaxConsumption(UUID deviceId, UUID currentUserId, @Valid MaxConsumptionDTO maxConsumption) {
-        log.debug("User {} updating max consumption for their device {} to {}",
-                currentUserId, deviceId, maxConsumption.getMaximumConsumption());
+    public DeviceDTO updateMaxConsumptionBySerial(String serial, @Valid MaxConsumptionDTO maxConsumption) {
+        log.debug("Updating max consumption for device with serial {} to {}", serial, maxConsumption.getMaximumConsumption());
+        var device = deviceRepository.findBySerial(serial)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("Device with serial %s not found", serial)));
+        device.setMaximumConsumption(maxConsumption.getMaximumConsumption());
+        var updatedDevice = deviceRepository.save(device);
+        log.debug("Updated device by serial {}", updatedDevice);
 
-        var device = deviceRepository.findByIdAndUserId(deviceId, currentUserId)
+        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption());
+
+        return DeviceBuilder.toDeviceDTO(updatedDevice);
+    }
+
+    public DeviceDTO updateMyDeviceMaxConsumption(UUID deviceId, String username, @Valid MaxConsumptionDTO maxConsumption) {
+        log.debug("User {} updating max consumption for their device {} to {}",
+                username, deviceId, maxConsumption.getMaximumConsumption());
+
+        var device = deviceRepository.findByIdAndUsername(deviceId, username)
                 .orElseThrow(() -> new EntityNotFoundException(
-                        String.format("Device with id %s not found for user %s", deviceId, currentUserId)));
+                        String.format("Device with id %s not found for user %s", deviceId, username)));
 
         device.setMaximumConsumption(maxConsumption.getMaximumConsumption());
         var updatedDevice = deviceRepository.save(device);
-        log.debug("User {} updated device {}", currentUserId, updatedDevice);
+        log.debug("User {} updated device {}", username, updatedDevice);
+        
+        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption());
+        
         return DeviceBuilder.toDeviceDTO(updatedDevice);
     }
 
-    public List<DeviceDTO> getDevicesByUser(UUID userId) {
-        log.debug("Getting devices by user id {}", userId);
-        return deviceRepository.findByUserId(userId)
+    public DeviceDTO updateMyDeviceMaxConsumptionBySerial(String serial, String username, @Valid MaxConsumptionDTO maxConsumption) {
+        log.debug("User {} updating max consumption for their device with serial {} to {}",
+                username, serial, maxConsumption.getMaximumConsumption());
+
+        var device = deviceRepository.findBySerialAndUsername(serial, username)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        String.format("Device with serial %s not found for user %s", serial, username)));
+
+        device.setMaximumConsumption(maxConsumption.getMaximumConsumption());
+        var updatedDevice = deviceRepository.save(device);
+        log.debug("User {} updated device by serial {}", username, updatedDevice);
+
+        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption());
+
+        return DeviceBuilder.toDeviceDTO(updatedDevice);
+    }
+
+    public List<DeviceDTO> getDevicesByUser(String username) {
+        log.debug("Getting devices by username {}", username);
+        return deviceRepository.findByUsername(username)
                 .stream()
                 .map(DeviceBuilder::toDeviceDTO)
                 .toList();

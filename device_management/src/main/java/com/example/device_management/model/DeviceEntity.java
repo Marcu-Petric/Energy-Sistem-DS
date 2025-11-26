@@ -23,9 +23,11 @@ public class DeviceEntity {
     @JdbcTypeCode(SqlTypes.UUID)
     private UUID id;
 
-    @Column(name = "user_id", nullable = false)
-    @JdbcTypeCode(SqlTypes.UUID)
-    private UUID userId;
+    @Column(name = "username", nullable = false)
+    private String username;
+
+    @Column(name = "serial", nullable = false, unique = true)
+    private String serial;
 
     @Column(name = "name", nullable = false)
     private String name;

@@ -10,7 +10,8 @@ public class UserBuilder {
         return new UserDTO(
                 userEntity.getId(),
                 userEntity.getUsername(),
-                userEntity.getRole().name()
+                userEntity.getRole().name(),
+                userEntity.getName()
         );
     }
 
