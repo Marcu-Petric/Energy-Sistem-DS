@@ -19,15 +19,15 @@ public class UserService {
     private final UserRepository userRepository;
 
     public UserDTO createUser(@Valid UserDTO userDTO) {
-        log.debug("Creating device {}", userDTO);
-        var savedUser = userRepository.save(new UserEntity(userDTO.getId()));
-        log.debug("Created device {}", savedUser);
-        return new UserDTO(savedUser.getId());
+        log.debug("Creating user {}", userDTO);
+        var savedUser = userRepository.save(new UserEntity(null, userDTO.getUsername(), null));
+        log.debug("Created user {}", savedUser);
+        return new UserDTO(savedUser.getId(), savedUser.getUsername(), savedUser.getFullName());
     }
 
-    public void validateUserExists(@Valid UUID id) {
-        if (!userRepository.existsById(id)) {
-            throw new EntityNotFoundException(String.format("User with id %s not found", id));
+    public void validateUserExists(String username) {
+        if (!userRepository.existsByUsername(username)) {
+            throw new EntityNotFoundException(String.format("User with username %s not found", username));
         }
     }
 }

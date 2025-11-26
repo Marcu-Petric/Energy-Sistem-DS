@@ -11,7 +11,11 @@ import java.util.UUID;
 @Repository
 public interface DeviceRepository extends JpaRepository<DeviceEntity, UUID> {
 
-    List<DeviceEntity> findByUserId(UUID userId);
+    List<DeviceEntity> findByUsername(String username);
 
-    Optional<DeviceEntity> findByIdAndUserId(UUID id, UUID userId);
+    Optional<DeviceEntity> findByIdAndUsername(UUID id, String username);
+
+    Optional<DeviceEntity> findBySerial(String serial);
+
+    Optional<DeviceEntity> findBySerialAndUsername(String serial, String username);
 }

@@ -11,7 +11,8 @@ import java.util.UUID;
 @NoArgsConstructor
 public class DeviceDTO {
     private UUID id;
-    private UUID userId;
+    private String username;
+    private String serial;
     private String name;
     private Double maximumConsumption;
 }

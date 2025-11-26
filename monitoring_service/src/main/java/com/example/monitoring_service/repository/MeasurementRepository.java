@@ -32,5 +32,7 @@ public interface MeasurementRepository extends JpaRepository<MeasurementEntity, 
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate
     );
+
+    void deleteBySerial(String serial);
 }
 

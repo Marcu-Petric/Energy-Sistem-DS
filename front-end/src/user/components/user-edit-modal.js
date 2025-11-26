@@ -52,9 +52,9 @@ class UserEditModal extends React.Component {
             name: this.state.name
         };
 
-        const userId = this.props.user.id;
+        const username = this.props.user.username;
 
-        API_USERS.updateUserName(userId, updateNameDTO, (result, status, err) => {
+        API_USERS.updateUserName(username, updateNameDTO, (result, status, err) => {
             if (result !== null && status === 200) {
                 this.setState({ loading: false });
                 if (this.props.onUpdate) {
@@ -72,16 +72,14 @@ class UserEditModal extends React.Component {
     }
 
     handleDelete() {
-        const userName = this.props.user.name;
-        if (!window.confirm(`Are you sure you want to delete user "${userName}"?\n\nThis action cannot be undone.`)) {
+        const username = this.props.user.username;
+        if (!window.confirm(`Are you sure you want to delete user "${username}"?\n\nThis action cannot be undone.`)) {
             return;
         }
 
         this.setState({ loading: true, errorStatus: 0, error: null });
 
-        const userId = this.props.user.id;
-
-        API_USERS.deleteUser({ id: '/' + userId }, (result, status, err) => {
+        API_USERS.deleteUserByUsername(username, (result, status, err) => {
             if (status === 204 || status === 200) {
                 this.setState({ loading: false });
                 if (this.props.onDelete) {

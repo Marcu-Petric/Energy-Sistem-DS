@@ -6,7 +6,9 @@ const endpoint = {
     deviceById: (id) => `/api/devices/${id}`,
     devicesByUser: (userId) => `/api/devices/user/${userId}`,
     myDevices: '/api/devices/user/me',
-    maxConsumption: (id) => `/api/devices/${id}/max-consumption`
+    maxConsumption: (id) => `/api/devices/${id}/max-consumption`,
+    maxConsumptionBySerial: (serial) => `/api/devices/serial/${serial}/max-consumption`,
+    myMaxConsumptionBySerial: (serial) => `/api/devices/my-device/serial/${serial}/max-consumption`
 };
 
 // Get all devices (ADMIN only)
@@ -91,9 +93,9 @@ function deleteDevice(id, callback) {
     RestApiClient.performRequest(request, callback);
 }
 
-// Update max consumption for user's own device (USER only)
-function updateMyDeviceMaxConsumption(id, maxConsumption, callback) {
-    let request = new Request(HOST.backend_api + endpoint.devices + '/my-device/' + id + '/max-consumption', {
+// Update max consumption for user's own device identified by serial (USER only)
+function updateMyDeviceMaxConsumption(serial, maxConsumption, callback) {
+    let request = new Request(HOST.backend_api + endpoint.myMaxConsumptionBySerial(serial), {
         method: 'PATCH',
         headers: {
             'Accept': 'application/json',
@@ -105,9 +107,9 @@ function updateMyDeviceMaxConsumption(id, maxConsumption, callback) {
     RestApiClient.performRequest(request, callback);
 }
 
-// Update max consumption for any device (ADMIN only)
-function updateMaxConsumption(id, maxConsumption, callback) {
-    let request = new Request(HOST.backend_api + endpoint.maxConsumption(id), {
+// Update max consumption for any device identified by serial (ADMIN only)
+function updateMaxConsumption(serial, maxConsumption, callback) {
+    let request = new Request(HOST.backend_api + endpoint.maxConsumptionBySerial(serial), {
         method: 'PATCH',
         headers: {
             'Accept': 'application/json',

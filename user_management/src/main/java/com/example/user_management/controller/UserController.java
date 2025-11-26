@@ -1,6 +1,7 @@
 package com.example.user_management.controller;
 
 import com.example.user_management.model.dtos.UpdateNameDTO;
+import com.example.user_management.model.dtos.UserCreateDTO;
 import com.example.user_management.model.dtos.UserDTO;
 import com.example.user_management.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -72,6 +73,19 @@ public class UserController {
         return ResponseEntity.ok(userService.findUserById(id));
     }
 
+    @GetMapping("/by-username/{username}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Get user by username", description = "Retrieves a specific user's profile by their username. Admin only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved user"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Admin role required"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
+    public ResponseEntity<UserDTO> getUserByUsername(@PathVariable("username") String username) {
+        log.info("Get user by username request received on /users/by-username/{} endpoint", username);
+        return ResponseEntity.ok(userService.findUserByUsername(username));
+    }
+
     @PostMapping
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @Operation(summary = "Create user profile", description = "Creates a new user profile. Used during registration to create user profile after authentication.")
@@ -80,13 +94,13 @@ public class UserController {
             @ApiResponse(responseCode = "400", description = "Invalid user data")
     })
     public ResponseEntity<UserDTO> createUser(
-            @Valid @RequestBody UserDTO userDTO) {
-        log.info("Create user request received on /users endpoint with data: {}", userDTO);
-        UserDTO createdUser = userService.createUser(userDTO);
+            @Valid @RequestBody UserCreateDTO userCreateDTO) {
+        log.info("Create user request received on /users endpoint with data: {}", userCreateDTO);
+        UserDTO createdUser = userService.createUser(userCreateDTO);
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
-                .path("{id}")
-                .buildAndExpand(userDTO.getId())
+                .path("/{username}")
+                .buildAndExpand(createdUser.getUsername())
                 .toUri();
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -125,6 +139,21 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    @DeleteMapping("/by-username/{username}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Delete user by username", description = "Deletes a user account by username. Admin only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "User successfully deleted"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Admin role required"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
+    public ResponseEntity<Void> deleteUserByUsername(@PathVariable String username, HttpServletRequest request) {
+        String adminUsername = request.getHeader("X-Username");
+        log.info("ADMIN '{}' deleting user with username: {}", adminUsername, username);
+        userService.deleteUserByUsername(username);
+        return ResponseEntity.noContent().build();
+    }
+
     @PatchMapping("/{id}/name")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update user name", description = "Updates the name of a user by their ID. Admin only.")
@@ -141,6 +170,24 @@ public class UserController {
         String adminUsername = request.getHeader("X-Username");
         log.info("ADMIN '{}' updating name for user with id: {}", adminUsername, id);
         return ResponseEntity.ok(userService.updateName(id, updateNameDTO.getName()));
+    }
+
+    @PatchMapping("/by-username/{username}/name")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Update user name by username", description = "Updates the name of a user by their username. Admin only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "User name successfully updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid name data"),
+            @ApiResponse(responseCode = "403", description = "Access denied - Admin role required"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
+    public ResponseEntity<UserDTO> updateUserNameByUsername(
+            @PathVariable String username,
+            @Valid @RequestBody UpdateNameDTO updateNameDTO,
+            HttpServletRequest request) {
+        String adminUsername = request.getHeader("X-Username");
+        log.info("ADMIN '{}' updating name for user with username: {}", adminUsername, username);
+        return ResponseEntity.ok(userService.updateNameByUsername(username, updateNameDTO.getName()));
     }
 
 }

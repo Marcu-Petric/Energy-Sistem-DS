@@ -5,6 +5,7 @@ import java.util.UUID;
 public record UserDTO(
         UUID id,
         String username,
-        String role
+        String role,
+        String name
 ) {
 }

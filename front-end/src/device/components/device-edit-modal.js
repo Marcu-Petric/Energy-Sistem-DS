@@ -52,14 +52,14 @@ class DeviceEditModal extends React.Component {
             maximumConsumption: parseFloat(this.state.maximumConsumption)
         };
 
-        const deviceId = this.props.device.id;
+        const serial = this.props.device.serial;
 
         // Use correct endpoint based on role
         const updateFunction = this.props.isAdmin 
             ? API_DEVICES.updateMaxConsumption 
             : API_DEVICES.updateMyDeviceMaxConsumption;
 
-        updateFunction(deviceId, maxConsumptionDTO, (result, status, err) => {
+        updateFunction(serial, maxConsumptionDTO, (result, status, err) => {
             if (result !== null && status === 200) {
                 this.setState({ loading: false });
                 if (this.props.onUpdate) {

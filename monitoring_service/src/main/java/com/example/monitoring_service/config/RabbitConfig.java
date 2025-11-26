@@ -2,7 +2,7 @@ package com.example.monitoring_service.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.*;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,11 +13,49 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitConfig {
 
     @Value("${app.queue.name}")
-    private String queueName;
+    private String sensorDataQueueName;
+
+    @Value("${app.exchange.synchronization.name}")
+    private String exchangeName;
+
+    @Value("${app.queue.synchronization.monitoring-service.name}")
+    private String synchronizationQueueName;
+
+    @Value("${app.queue.synchronization.monitoring-service.routing-key}")
+    private String routingKey;
+
+    @Value("${app.queue.synchronization.monitoring-service.delete.routing-key}")
+    private String deleteRoutingKey;
 
     @Bean
     public Queue sensorDataQueue() {
-        return new Queue(queueName, true);
+        return new Queue(sensorDataQueueName, true);
+    }
+
+    @Bean
+    public TopicExchange synchronizationExchange() {
+        return new TopicExchange(exchangeName, true, false);
+    }
+
+    @Bean
+    public Queue monitoringServiceQueue() {
+        return new Queue(synchronizationQueueName, true);
+    }
+
+    @Bean
+    public Binding monitoringServiceBinding() {
+        return BindingBuilder
+                .bind(monitoringServiceQueue())
+                .to(synchronizationExchange())
+                .with(routingKey);
+    }
+
+    @Bean
+    public Binding monitoringServiceDeleteBinding() {
+        return BindingBuilder
+                .bind(monitoringServiceQueue())
+                .to(synchronizationExchange())
+                .with(deleteRoutingKey);
     }
 
     @Bean

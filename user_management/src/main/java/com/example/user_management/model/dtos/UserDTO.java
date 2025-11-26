@@ -15,8 +15,10 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 public class UserDTO {
-    @NotNull(message = "id must not be null")
     private UUID id;
+
+    @NotBlank(message = "Username must not be blank")
+    private String username;
 
     @NotBlank(message = "Name must not be blank")
     private String name;

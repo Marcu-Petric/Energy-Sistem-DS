@@ -25,4 +25,7 @@ public class DeviceEntity {
 
     @Column(name = "name")
     private String name;
+
+    @Column(name = "maximum_consumption", nullable = true)
+    private Double maximumConsumption;
 }

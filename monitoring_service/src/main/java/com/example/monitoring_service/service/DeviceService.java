@@ -2,6 +2,7 @@ package com.example.monitoring_service.service;
 
 import com.example.monitoring_service.entity.DeviceEntity;
 import com.example.monitoring_service.entity.dto.DeviceCreateDTO;
+import com.example.monitoring_service.entity.dto.DeviceNameUpdateDTO;
 import com.example.monitoring_service.entity.dto.DeviceUpdateDTO;
 import com.example.monitoring_service.repository.DeviceRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -38,7 +39,7 @@ public class DeviceService {
     }
 
     public void deleteBySerial(String serial) {
-        log.debug("Deleting device with serial {}", serial);
+        log.debug("Deleting device with serial {} and all its measurements", serial);
         DeviceEntity device = deviceRepository.findBySerial(serial)
                 .orElseThrow(() -> new EntityNotFoundException("Device with serial " + serial + " not found"));
         
@@ -46,12 +47,12 @@ public class DeviceService {
         log.debug("Device with serial {} deleted", serial);
     }
 
-    public DeviceEntity updateName(String serial, DeviceUpdateDTO deviceUpdateDTO) {
-        log.debug("Updating name for device with serial {} to {}", serial, deviceUpdateDTO.getName());
+    public DeviceEntity updateName(String serial, DeviceNameUpdateDTO deviceNameUpdateDTO) {
+        log.debug("Updating name for device with serial {} to {}", serial, deviceNameUpdateDTO.getName());
         DeviceEntity device = deviceRepository.findBySerial(serial)
                 .orElseThrow(() -> new EntityNotFoundException("Device with serial " + serial + " not found"));
         
-        device.setName(deviceUpdateDTO.getName());
+        device.setName(deviceNameUpdateDTO.getName());
         DeviceEntity updatedDevice = deviceRepository.save(device);
         log.debug("Device with serial {} name updated to {}", serial, updatedDevice.getName());
         return updatedDevice;

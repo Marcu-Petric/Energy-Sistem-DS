@@ -91,6 +91,13 @@ services:
       - DB_USER=postgres
       - DB_PASSWORD=YOUR_DB_PASSWORD
       - JWT_SECRET=${JWT_SECRET}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=${RABBITMQ_USER:-guest}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-YOUR_RABBITMQ_PASSWORD}
+    depends_on:
+      - rabbitmq
+      - db-auth
     networks:
       proxy-network:
 
@@ -107,6 +114,13 @@ services:
       - DB_DBNAME=ds-a1-device-db
       - DB_USER=postgres
       - DB_PASSWORD=YOUR_DB_PASSWORD
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=${RABBITMQ_USER:-guest}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-YOUR_RABBITMQ_PASSWORD}
+    depends_on:
+      - rabbitmq
+      - db-device
     networks:
       proxy-network:
 
@@ -123,6 +137,13 @@ services:
       - DB_DBNAME=ds-a1-user-db
       - DB_USER=postgres
       - DB_PASSWORD=YOUR_DB_PASSWORD
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=${RABBITMQ_USER:-guest}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-YOUR_RABBITMQ_PASSWORD}
+    depends_on:
+      - rabbitmq
+      - db-user
     networks:
       proxy-network:
 

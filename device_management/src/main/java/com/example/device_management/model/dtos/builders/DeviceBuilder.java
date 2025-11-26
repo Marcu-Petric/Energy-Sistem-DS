@@ -8,7 +8,8 @@ public class DeviceBuilder {
     public static DeviceDTO toDeviceDTO(DeviceEntity deviceEntity) {
         return new DeviceDTO(
                 deviceEntity.getId(),
-                deviceEntity.getUserId(),
+                deviceEntity.getUsername(),
+                deviceEntity.getSerial(),
                 deviceEntity.getName(),
                 deviceEntity.getMaximumConsumption()
         );
@@ -16,7 +17,8 @@ public class DeviceBuilder {
 
     public static DeviceEntity toDeviceEntity(DeviceInfoDTO deviceInfoDTO) {
         var deviceEntity = new DeviceEntity();
-        deviceEntity.setUserId(deviceInfoDTO.getUserId());
+        deviceEntity.setUsername(deviceInfoDTO.getUsername());
+        deviceEntity.setSerial(deviceInfoDTO.getSerial());
         deviceEntity.setName(deviceInfoDTO.getName());
         deviceEntity.setMaximumConsumption(deviceInfoDTO.getMaximumConsumption());
         return deviceEntity;

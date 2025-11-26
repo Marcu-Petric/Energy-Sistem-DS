@@ -1,6 +1,8 @@
 package com.example.user_management.service;
 
 import com.example.user_management.exception.UserAlreadyExistsException;
+import com.example.user_management.model.UserEntity;
+import com.example.user_management.model.dtos.UserCreateDTO;
 import com.example.user_management.model.dtos.UserDTO;
 import com.example.user_management.model.dtos.builders.UserBuilder;
 import com.example.user_management.repository.UserRepository;
@@ -18,6 +20,7 @@ import java.util.UUID;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final UserNameSyncPublisher userNameSyncPublisher;
 
     public List<UserDTO> getAllUsers() {
         log.info("Getting all users");
@@ -35,14 +38,27 @@ public class UserService {
         return UserBuilder.toUserDTO(user);
     }
 
-    public UserDTO createUser(UserDTO userDTO) {
-        log.info("Register user: {}", userDTO.getId());
-        if (userRepository.findById(userDTO.getId()).isPresent()) {
-            throw new UserAlreadyExistsException(userDTO.getId());
+    public UserDTO findUserByUsername(String username) {
+        log.info("Getting user by username: {}", username);
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("User with username %s not found", username)));
+        log.info("Found user with username {}", username);
+        return UserBuilder.toUserDTO(user);
+    }
+
+    public UserDTO createUser(UserCreateDTO userCreateDTO) {
+        log.info("Register user with username: {}", userCreateDTO.getUsername());
+        if (userRepository.findByUsername(userCreateDTO.getUsername()).isPresent()) {
+            throw new UserAlreadyExistsException(userCreateDTO.getUsername());
         }
-        var user = UserBuilder.toUserEntity(userDTO);
+        var user = new UserEntity(null, userCreateDTO.getUsername(), userCreateDTO.getName(), userCreateDTO.getBirthdate());
         var savedUser = userRepository.save(user);
         log.info("Saved user: {}", savedUser);
+        
+        if (savedUser.getName() != null && !savedUser.getName().isBlank()) {
+            userNameSyncPublisher.publishNameUpdate(savedUser.getUsername(), savedUser.getName());
+        }
+        
         return UserBuilder.toUserDTO(savedUser);
     }
 
@@ -53,6 +69,26 @@ public class UserService {
         user.setName(name);
         var updatedUser = userRepository.save(user);
         log.info("Updated user name: {}", updatedUser);
+        
+        if (updatedUser.getName() != null && !updatedUser.getName().isBlank()) {
+            userNameSyncPublisher.publishNameUpdate(updatedUser.getUsername(), updatedUser.getName());
+        }
+        
+        return UserBuilder.toUserDTO(updatedUser);
+    }
+
+    public UserDTO updateNameByUsername(String username, String name) {
+        log.info("Updating name for user with username: {}", username);
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("User with username %s not found", username)));
+        user.setName(name);
+        var updatedUser = userRepository.save(user);
+        log.info("Updated user name by username: {}", updatedUser);
+
+        if (updatedUser.getName() != null && !updatedUser.getName().isBlank()) {
+            userNameSyncPublisher.publishNameUpdate(updatedUser.getUsername(), updatedUser.getName());
+        }
+
         return UserBuilder.toUserDTO(updatedUser);
     }
 
@@ -60,7 +96,23 @@ public class UserService {
         log.info("Delete user with id: {}", id);
         var user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("User with id %s not found", id)));
+        
+        String username = user.getUsername();
         userRepository.delete(user);
-        log.info("Deleted user with id: {}", id);
+        log.info("Deleted user with id: {} (username: {})", id, username);
+        
+        userNameSyncPublisher.publishUserDelete(username);
+    }
+
+    public void deleteUserByUsername(String username) {
+        log.info("Delete user with username: {}", username);
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("User with username %s not found", username)));
+
+        UUID id = user.getId();
+        userRepository.delete(user);
+        log.info("Deleted user with id: {} (username: {})", id, username);
+
+        userNameSyncPublisher.publishUserDelete(username);
     }
 }
