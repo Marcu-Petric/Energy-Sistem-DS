@@ -102,6 +102,7 @@ class Register extends React.Component {
                 
                 const userProfile = {
                     id: user.id,
+                    username: user.username, // Required by backend validation
                     name: this.state.name,
                     birthdate: this.state.birthdate
                 };
