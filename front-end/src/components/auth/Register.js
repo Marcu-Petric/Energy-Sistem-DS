@@ -109,23 +109,9 @@ class Register extends React.Component {
                 
                 API_USERS.postUser(userProfile, (userResult, userStatus, userErr) => {
                     if (userResult !== null && (userStatus === 200 || userStatus === 201)) {
-                        API_DEVICES.createUser(user.id, (deviceResult, deviceStatus, deviceErr) => {
-                            if (deviceResult !== null && (deviceStatus === 200 || deviceStatus === 201)) {
-                                window.location.href = '/';
-                            } else {
-                                console.error("[ROLLBACK] Device management creation failed, rolling back all services...");
-                                rollbackUserManagement(() => {
-                                    rollbackAuthUser(registrationToken, () => {
-                                        tokenUtils.removeToken();
-                                        this.setState({
-                                            errorStatus: deviceStatus,
-                                            error: deviceErr || { message: 'User created in auth and user_management, but device_management failed. All changes have been rolled back.' },
-                                            loading: false
-                                        });
-                                    });
-                                });
-                            }
-                        });
+                        // User creation in device-management and monitoring-service is now handled via RabbitMQ
+                        // No need to call device-management.createUser() anymore
+                        window.location.href = '/';
                     } else {
                         console.error("[ROLLBACK] User management creation failed, rolling back auth service...");
                         rollbackAuthUser(registrationToken, () => {

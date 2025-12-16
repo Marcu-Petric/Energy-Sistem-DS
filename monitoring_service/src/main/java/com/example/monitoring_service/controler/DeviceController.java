@@ -5,12 +5,14 @@ import com.example.monitoring_service.entity.dto.DeviceCreateDTO;
 import com.example.monitoring_service.entity.dto.DeviceNameUpdateDTO;
 import com.example.monitoring_service.entity.dto.DeviceUpdateDTO;
 import com.example.monitoring_service.service.DeviceService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,8 +36,16 @@ public class DeviceController {
     @PostMapping("/device")
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public ResponseEntity<DeviceCreateDTO> createDevice(
-            @Valid @RequestBody DeviceCreateDTO deviceCreateDTO) {
-        log.info("Create device request received for /devices/{}", deviceCreateDTO.getSerial());
+            @Valid @RequestBody DeviceCreateDTO deviceCreateDTO,
+            Authentication authentication,
+            HttpServletRequest request) {
+        // Get username from authentication (set by HeaderAuthBridgeFilter from Traefik headers)
+        String username = authentication != null ? authentication.getName() : request.getHeader("X-Username");
+        
+        // Override username in DTO with authenticated username
+        deviceCreateDTO.setUsername(username);
+        
+        log.info("Create device request received for /devices/{} for user {}", deviceCreateDTO.getSerial(), username);
         var createdDevice = deviceService.create(deviceCreateDTO);
 
         return ResponseEntity.status(HttpStatus.CREATED)

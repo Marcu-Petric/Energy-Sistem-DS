@@ -21,15 +21,25 @@ public class UserNameUpdateListener {
         log.info("Received name update for username: {} with name: {}", 
                 userNameUpdateDTO.getUsername(), userNameUpdateDTO.getName());
         
+        // Find user (should already exist from registration, but handle gracefully)
         UserEntity user = userRepository.findByUsername(userNameUpdateDTO.getUsername())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        String.format("User with username %s not found", userNameUpdateDTO.getUsername())));
+                .orElse(null);
         
-        user.setName(userNameUpdateDTO.getName());
-        userRepository.save(user);
+        if (user == null) {
+            log.warn("User with username {} not found in authorization_service. User should have been created during registration. Skipping update.", 
+                    userNameUpdateDTO.getUsername());
+            return;
+        }
         
-        log.info("Updated name to '{}' for user with username: {}", 
-                userNameUpdateDTO.getName(), userNameUpdateDTO.getUsername());
+        if (userNameUpdateDTO.getName() != null && !userNameUpdateDTO.getName().isBlank()) {
+            user.setName(userNameUpdateDTO.getName());
+            userRepository.save(user);
+            log.info("Updated name to '{}' for user with username: {}", 
+                    userNameUpdateDTO.getName(), userNameUpdateDTO.getUsername());
+        } else {
+            log.debug("No name provided in update message, skipping name update for username: {}", 
+                    userNameUpdateDTO.getUsername());
+        }
     }
 }
 

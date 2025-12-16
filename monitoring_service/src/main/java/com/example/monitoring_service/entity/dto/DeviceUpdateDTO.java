@@ -15,4 +15,7 @@ public class DeviceUpdateDTO {
 
     @NotNull(message = "Maximum consumption must not be null")
     private Double maximumConsumption;
+
+    @NotBlank(message = "Username must not be blank")
+    private String username;
 }

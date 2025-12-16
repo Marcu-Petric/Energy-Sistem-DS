@@ -20,9 +20,13 @@ public class UserUpdateListener {
     public void handleUserUpdate(UserUpdateDTO userUpdateDTO) {
         log.info("Received user update for username: {}", userUpdateDTO.getUsername());
         
+        // Find or create user (upsert behavior)
         UserEntity user = userRepository.findByUsername(userUpdateDTO.getUsername())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        String.format("User with username %s not found", userUpdateDTO.getUsername())));
+                .orElseGet(() -> {
+                    log.info("User with username {} not found in device-management, creating new user", userUpdateDTO.getUsername());
+                    UserEntity newUser = new UserEntity(null, userUpdateDTO.getUsername(), null);
+                    return userRepository.save(newUser);
+                });
         
         if (userUpdateDTO.getName() != null && !userUpdateDTO.getName().isBlank()) {
             user.setFullName(userUpdateDTO.getName());
