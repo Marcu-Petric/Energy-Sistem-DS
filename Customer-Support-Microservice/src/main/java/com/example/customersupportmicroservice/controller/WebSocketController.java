@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.messaging.simp.annotation.SendTo;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 
 import java.security.Principal;
@@ -26,7 +26,7 @@ import java.time.Instant;
  *    - Client sends to "/app/admin-chat" -> this method handles it
  *    - The "/app" prefix is configured in WebSocketConfig
  * 
- * 2. @SendTo: Broadcasts message to all subscribers of the topic
+ * 2. SimpMessagingTemplate: Broadcasts message to all subscribers of the topic
  *    - "/topic/admin-chat" means all connected clients receive the message
  *    - Use for group chat / broadcasting
  * 
@@ -35,22 +35,23 @@ import java.time.Instant;
  * 2. Client subscribes to "/topic/admin-chat" to receive messages
  * 3. Client sends message to "/app/admin-chat" with type="USER_MESSAGE" or "ADMIN_MESSAGE"
  * 4. WebSocketSessionInterceptor extracts username and role, sets Principal
- * 5. This method broadcasts the message to all connected clients via @SendTo
+ * 5. This method broadcasts the message to all connected clients via SimpMessagingTemplate
  */
 @Controller
 @RequiredArgsConstructor
 @Slf4j
 public class WebSocketController {
 
+    private final SimpMessagingTemplate messagingTemplate;
+
     /**
      * Handle admin-user chat messages via WebSocket (Group Chat)
      * 
-     * BEST PRACTICE: Use @SendTo for broadcasting to all clients
+     * BEST PRACTICE: Use SimpMessagingTemplate for broadcasting to all clients
      * All users and admins subscribed to /topic/admin-chat will receive the message
      */
     @MessageMapping("/admin-chat")
-    @SendTo("/topic/admin-chat")
-    public WebSocketMessageDTO handleAdminChatMessage(@Payload WebSocketMessageDTO message, Principal principal) {
+    public void handleAdminChatMessage(@Payload WebSocketMessageDTO message, Principal principal) {
         // Get username from Principal (set by interceptor) or fallback to message
         String username = principal != null ? principal.getName() : message.getUsername();
         String role = message.getRole(); // Role should be provided in the message payload
@@ -60,7 +61,9 @@ public class WebSocketController {
         // Validate message type
         if (!"USER_MESSAGE".equals(message.getType()) && !"ADMIN_MESSAGE".equals(message.getType())) {
             log.warn("Invalid message type: {}. Expected USER_MESSAGE or ADMIN_MESSAGE", message.getType());
-            return createErrorResponse(username, role, "Invalid message type");
+            messagingTemplate.convertAndSend("/topic/admin-chat", 
+                    createErrorResponse(username, role, "Invalid message type"));
+            return;
         }
 
         // Create response message with all necessary information
@@ -74,7 +77,8 @@ public class WebSocketController {
         log.debug("Broadcasting admin-chat message from '{}' (role: {}) to all connected clients", 
                 username, role);
 
-        return response;
+        // Broadcast to all subscribers of /topic/admin-chat
+        messagingTemplate.convertAndSend("/topic/admin-chat", response);
     }
 
     /**
@@ -84,8 +88,7 @@ public class WebSocketController {
      * Clients can send periodic pings to check if connection is alive
      */
     @MessageMapping("/ping")
-    @SendTo("/topic/pong")
-    public WebSocketMessageDTO handlePing(@Payload WebSocketMessageDTO message, Principal principal) {
+    public void handlePing(@Payload WebSocketMessageDTO message, Principal principal) {
         String username = principal != null ? principal.getName() : message.getUsername();
         log.debug("Received ping from user '{}'", username);
         
@@ -95,7 +98,8 @@ public class WebSocketController {
         pong.setUsername("System");
         pong.setTimestamp(Instant.now().toEpochMilli());
         
-        return pong;
+        // Broadcast pong to all subscribers
+        messagingTemplate.convertAndSend("/topic/pong", pong);
     }
 
     private WebSocketMessageDTO createErrorResponse(String username, String role, String errorMessage) {
