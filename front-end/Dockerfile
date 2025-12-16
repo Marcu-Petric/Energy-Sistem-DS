@@ -7,7 +7,8 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci
+# Using npm install instead of npm ci because package-lock.json may be out of sync
+RUN npm install
 
 # Copy source code
 COPY . .

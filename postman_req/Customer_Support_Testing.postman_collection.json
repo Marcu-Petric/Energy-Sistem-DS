@@ -2,15 +2,15 @@
 	"info": {
 		"_postman_id": "customer-support-001",
 		"name": "Customer Support Microservice Testing",
-		"description": "Collection to test the Customer Support microservice - Rule-based and AI responses. Rules are restrictive (only exact keywords: hello, hi, device, account, help). Everything else goes to AI.",
+		"description": "Collection to test the Customer Support microservice (Type 1: REST API).\n\n**Authentication:** JWT Bearer Token (validated by Traefik)\n**Base URL:** http://localhost (through Traefik)\n\n**Rule-Based Keywords (exact matches only):**\n- \"hello\" → RULE_BASED\n- \"device\" → RULE_BASED\n- \"account\" → RULE_BASED\n- \"help\" → RULE_BASED\n\n**Everything else → AI response**\n\n**Setup:**\n1. Login via /api/auth/login to get JWT token\n2. Set {{jwt_token}} variable with your token\n3. Run requests - username is automatically extracted from token",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
 		{
-			"name": "1. Rule-Based Responses (Demo)",
+			"name": "1. Rule-Based Responses (Exact Keywords)",
 			"item": [
 				{
-					"name": "1.1 Simple Greeting - RULE_BASED",
+					"name": "1.1 Greeting - \"hello\" → RULE_BASED",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -19,13 +19,13 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"hello\",\n    \"username\": \"test_user\"\n}"
+							"raw": "{\n    \"message\": \"hello\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
@@ -35,7 +35,7 @@
 					}
 				},
 				{
-					"name": "1.2 Device Keyword - RULE_BASED",
+					"name": "1.2 Device Keyword - \"device\" → RULE_BASED",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -44,13 +44,13 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"I have a question about my device\",\n    \"username\": \"test_user\"\n}"
+							"raw": "{\n    \"message\": \"device\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
@@ -60,7 +60,7 @@
 					}
 				},
 				{
-					"name": "1.3 Account Keyword - RULE_BASED",
+					"name": "1.3 Account Keyword - \"account\" → RULE_BASED",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -69,13 +69,13 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"I need to update my account\",\n    \"username\": \"test_user\"\n}"
+							"raw": "{\n    \"message\": \"account\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
@@ -85,7 +85,7 @@
 					}
 				},
 				{
-					"name": "1.4 Help Keyword - RULE_BASED",
+					"name": "1.4 Help Keyword - \"help\" → RULE_BASED",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -94,13 +94,13 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"I need help\",\n    \"username\": \"test_user\"\n}"
+							"raw": "{\n    \"message\": \"help\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
@@ -112,10 +112,10 @@
 			]
 		},
 		{
-			"name": "2. AI Responses (Demo)",
+			"name": "2. AI Responses (Non-Exact Keywords)",
 			"item": [
 				{
-					"name": "2.1 Complex Question - AI",
+					"name": "2.1 Device Question (Not Exact) → AI",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -124,13 +124,52 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"How can I reduce my energy consumption?\",\n    \"username\": \"test_user\"\n}"
+							"raw": "{\n    \"message\": \"I have a question about my device\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/support/process",
+							"host": ["{{base_url}}"],
+							"path": ["api", "support", "process"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Response type should be AI\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.responseType).to.eql(\"AI\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "2.2 Account Question (Not Exact) → AI",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"message\": \"I need to update my account\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
@@ -140,7 +179,7 @@
 					}
 				},
 				{
-					"name": "2.2 Technical Question - AI",
+					"name": "2.3 Complex Question → AI",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -149,13 +188,13 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"What is the difference between kWh and kW?\",\n    \"username\": \"test_user\"\n}"
+							"raw": "{\n    \"message\": \"How can I reduce my energy consumption?\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
@@ -165,7 +204,7 @@
 					}
 				},
 				{
-					"name": "2.3 General Question - AI",
+					"name": "2.4 Technical Question → AI",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -174,13 +213,63 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"Can you explain how the monitoring system works?\",\n    \"username\": \"test_user\"\n}"
+							"raw": "{\n    \"message\": \"What is the difference between kWh and kW?\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/support/process",
+							"host": ["{{base_url}}"],
+							"path": ["api", "support", "process"]
+						}
+					}
+				},
+				{
+					"name": "2.5 Password Reset Question → AI",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"message\": \"How do I reset my password?\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/support/process",
+							"host": ["{{base_url}}"],
+							"path": ["api", "support", "process"]
+						}
+					}
+				},
+				{
+					"name": "2.6 Energy Consumption Question → AI",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"message\": \"How can I check my energy consumption?\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
@@ -192,35 +281,44 @@
 			]
 		},
 		{
-			"name": "3. Greeting Messages",
+			"name": "3. Error Cases",
 			"item": [
 				{
-					"name": "3.1 Simple Greeting",
+					"name": "3.1 Missing JWT Token → 401",
 					"request": {
 						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
 								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"Hello\",\n    \"username\": \"test_user\"\n}"
+							"raw": "{\n    \"message\": \"hello\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
 							"host": ["{{base_url}}"],
 							"path": ["api", "support", "process"]
 						}
-					}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code should be 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
 				},
 				{
-					"name": "1.2 Greeting with Question",
+					"name": "3.2 Invalid JWT Token → 401",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -229,53 +327,36 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer invalid-token-12345"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"Hi, how can you help me?\",\n    \"username\": \"john_doe\"\n}"
+							"raw": "{\n    \"message\": \"hello\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
 							"host": ["{{base_url}}"],
 							"path": ["api", "support", "process"]
 						}
-					}
-				}
-			]
-		},
-		{
-			"name": "2. Device-Related Queries",
-			"item": [
-				{
-					"name": "2.1 Device Question",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code should be 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
 							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"I need help with my device\",\n    \"username\": \"test_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
 						}
-					}
+					]
 				},
 				{
-					"name": "2.2 Energy Consumption Question",
+					"name": "3.3 Missing Message Field → 400",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -284,23 +365,36 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"How can I check my energy consumption?\",\n    \"username\": \"energy_user\"\n}"
+							"raw": "{}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
 							"host": ["{{base_url}}"],
 							"path": ["api", "support", "process"]
 						}
-					}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code should be 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
 				},
 				{
-					"name": "2.3 Device Serial Question",
+					"name": "3.4 Empty Message → 400",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -309,286 +403,33 @@
 								"value": "application/json"
 							},
 							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"message\": \"Where can I find my device serial number?\",\n    \"username\": \"device_owner\"\n}"
+							"raw": "{\n    \"message\": \"\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/support/process",
 							"host": ["{{base_url}}"],
 							"path": ["api", "support", "process"]
 						}
-					}
-				}
-			]
-		},
-		{
-			"name": "3. Account-Related Queries",
-			"item": [
-				{
-					"name": "3.1 Account Question",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code should be 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
 							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"I want to update my account\",\n    \"username\": \"test_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
 						}
-					}
-				},
-				{
-					"name": "3.2 Profile Question",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"How do I change my profile?\",\n    \"username\": \"profile_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
-				},
-				{
-					"name": "3.3 Password Question",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"I forgot my password\",\n    \"username\": \"forgot_password_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
-				}
-			]
-		},
-		{
-			"name": "4. Help Requests",
-			"item": [
-				{
-					"name": "4.1 General Help",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"I need help\",\n    \"username\": \"help_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
-				},
-				{
-					"name": "4.2 Support Request",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"I have a problem with the system\",\n    \"username\": \"problem_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
-				}
-			]
-		},
-		{
-			"name": "5. Generic Messages",
-			"item": [
-				{
-					"name": "5.1 Generic Question",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"What can you do?\",\n    \"username\": \"curious_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
-				},
-				{
-					"name": "5.2 Message Without Username",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"I have a question\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
-				}
-			]
-		},
-		{
-			"name": "6. Error Cases",
-			"item": [
-				{
-					"name": "6.1 Missing API Key",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"Hello\",\n    \"username\": \"test_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
-				},
-				{
-					"name": "6.2 Invalid API Key",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "wrong-key-123"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"message\": \"Hello\",\n    \"username\": \"test_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
-				},
-				{
-					"name": "6.3 Missing Message",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "X-API-Key",
-								"value": "{{api_key}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"username\": \"test_user\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/api/support/process",
-							"host": ["{{base_url}}"],
-							"path": ["api", "support", "process"]
-						}
-					}
+					]
 				}
 			]
 		}
@@ -596,14 +437,14 @@
 	"variable": [
 		{
 			"key": "base_url",
-			"value": "http://localhost:8085",
+			"value": "http://localhost",
 			"type": "string"
 		},
 		{
-			"key": "api_key",
-			"value": "YOUR_INTERNAL_API_KEY",
-			"type": "string"
+			"key": "jwt_token",
+			"value": "",
+			"type": "string",
+			"description": "JWT token from /api/auth/login. Set this after logging in."
 		}
 	]
 }
-

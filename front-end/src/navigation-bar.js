@@ -47,6 +47,10 @@ const NavigationBar = () => {
                                     My Devices
                                 </DropdownItem>
 
+                                <DropdownItem tag={Link} to="/support">
+                                    Customer Support
+                                </DropdownItem>
+
                                 {isAdmin && (
                                     <React.Fragment>
                                         <DropdownItem tag={Link} to="/person">

@@ -30,6 +30,9 @@ public class GeminiService {
             log.warn("Gemini API key is not configured");
             return null;
         }
+        
+        log.info("Attempting to call Gemini API. API Key configured: {}", apiKey != null && !apiKey.isBlank());
+        log.debug("API URL: {}", apiUrl);
 
         try {
             // Add system prompt before user message
@@ -70,10 +73,20 @@ public class GeminiService {
             return null;
 
         } catch (org.springframework.web.reactive.function.client.WebClientResponseException e) {
+            String errorBody = e.getResponseBodyAsString();
             if (e.getStatusCode().value() == 429) {
-                log.warn("Gemini API rate limit exceeded (429 Too Many Requests). Please wait before making more requests.");
+                log.error("Gemini API quota exceeded (429). Error details: {}", errorBody);
+                if (errorBody != null && errorBody.contains("\"limit\": 0")) {
+                    log.error("QUOTA LIMIT IS ZERO - Your API key has no quota remaining. Please:");
+                    log.error("1. Get a new API key from: https://aistudio.google.com/app/apikey");
+                    log.error("2. Update GEMINI_API_KEY in docker-compose.yml or application.properties");
+                    log.error("3. Restart the service");
+                } else {
+                    log.warn("Rate limit exceeded. Please wait before making more requests.");
+                }
             } else {
                 log.error("Gemini API error ({}): {}", e.getStatusCode(), e.getMessage());
+                log.error("Full error response: {}", errorBody);
             }
             return null;
         } catch (Exception e) {
