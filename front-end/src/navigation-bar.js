@@ -47,8 +47,12 @@ const NavigationBar = () => {
                                     My Devices
                                 </DropdownItem>
 
-                                <DropdownItem tag={Link} to="/support">
-                                    Customer Support
+                                <DropdownItem tag={Link} to="/support/rule-based-ai">
+                                    Rule-Based & AI Support
+                                </DropdownItem>
+
+                                <DropdownItem tag={Link} to="/support/admin">
+                                    Admin Chat
                                 </DropdownItem>
 
                                 {isAdmin && (
