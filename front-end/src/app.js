@@ -8,6 +8,7 @@ import Login from './components/auth/Login'
 import Register from './components/auth/Register'
 import Unauthorized from './components/auth/Unauthorized'
 import ProtectedRoute from './components/auth/ProtectedRoute'
+import SupportChatContainer from './components/support/SupportChatContainer'
 
 import ErrorPage from './commons/errorhandling/error-page';
 import styles from './commons/styles/project-style.css';
@@ -66,6 +67,17 @@ class App extends React.Component {
                             render={() => (
                                 <ProtectedRoute requiredRoles={["USER", "ADMIN"]}>
                                     <DeviceContainer/>
+                                </ProtectedRoute>
+                            )}
+                        />
+
+                        {/* Protected route - Customer Support Chat (USER and ADMIN) */}
+                        <Route
+                            exact
+                            path='/support'
+                            render={() => (
+                                <ProtectedRoute requiredRoles={["USER", "ADMIN"]}>
+                                    <SupportChatContainer/>
                                 </ProtectedRoute>
                             )}
                         />

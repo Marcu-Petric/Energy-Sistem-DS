@@ -170,6 +170,20 @@ services:
     networks:
       proxy-network:
 
+  customer-support:
+    build:
+      context: ./Customer-Support-Microservice
+      dockerfile: ./Dockerfile
+    container_name: customer-support
+    ports:
+      - "8085:8080"
+    environment:
+      - PORT=8080
+      - INTERNAL_SERVICE_API_KEY=${INTERNAL_SERVICE_API_KEY:-YOUR_INTERNAL_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-YOUR_GEMINI_API_KEY}
+    networks:
+      proxy-network:
+
   device-data-simulator:
     build:
       context: ./Device-Data-Simulator
