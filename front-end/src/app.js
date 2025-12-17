@@ -9,6 +9,7 @@ import Register from './components/auth/Register'
 import Unauthorized from './components/auth/Unauthorized'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import SupportMainPage from './components/support/SupportMainPage'
+import DeviceNotificationService from './components/notifications/DeviceNotificationService'
 
 import ErrorPage from './commons/errorhandling/error-page';
 import styles from './commons/styles/project-style.css';
@@ -22,6 +23,7 @@ class App extends React.Component {
             <div className={styles.back}>
             <Router>
                 <div>
+                    <DeviceNotificationService />
                     <NavigationBar />
                     <Switch>
 
