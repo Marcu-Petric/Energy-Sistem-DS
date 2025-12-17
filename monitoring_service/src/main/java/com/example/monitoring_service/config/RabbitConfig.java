@@ -27,6 +27,18 @@ public class RabbitConfig {
     @Value("${app.queue.synchronization.monitoring-service.delete.routing-key}")
     private String deleteRoutingKey;
 
+    @Value("${app.queue.synchronization.monitoring-service.user.name}")
+    private String userQueueName;
+
+    @Value("${app.queue.synchronization.monitoring-service.user.routing-key}")
+    private String userRoutingKey;
+
+    @Value("${app.queue.notification.customer-support.name}")
+    private String notificationQueueName;
+
+    @Value("${app.queue.notification.customer-support.routing-key}")
+    private String notificationRoutingKey;
+
     @Bean
     public Queue sensorDataQueue() {
         return new Queue(sensorDataQueueName, true);
@@ -56,6 +68,32 @@ public class RabbitConfig {
                 .bind(monitoringServiceQueue())
                 .to(synchronizationExchange())
                 .with(deleteRoutingKey);
+    }
+
+    @Bean
+    public Queue monitoringServiceUserQueue() {
+        return new Queue(userQueueName, true);
+    }
+
+    @Bean
+    public Binding monitoringServiceUserBinding() {
+        return BindingBuilder
+                .bind(monitoringServiceUserQueue())
+                .to(synchronizationExchange())
+                .with(userRoutingKey);
+    }
+
+    @Bean
+    public Queue notificationQueue() {
+        return new Queue(notificationQueueName, true);
+    }
+
+    @Bean
+    public Binding notificationBinding() {
+        return BindingBuilder
+                .bind(notificationQueue())
+                .to(synchronizationExchange())
+                .with(notificationRoutingKey);
     }
 
     @Bean

@@ -125,44 +125,29 @@ class AdminUserForm extends React.Component {
                 
                 const userProfile = {
                     id: newUserId,
+                    username: this.state.username, // Required by backend validation
                     name: this.state.name,
                     birthdate: this.state.birthdate
                 };
                 
                 API_USERS.postUser(userProfile, (userResult, userStatus, userErr) => {
                     if (userResult !== null && (userStatus === 200 || userStatus === 201)) {
-                        API_DEVICES.createUser(newUserId, (deviceResult, deviceStatus, deviceErr) => {
-                            if (deviceResult !== null && (deviceStatus === 200 || deviceStatus === 201)) {
-                                this.setState({
-                                    loading: false,
-                                    isOpen: false,
-                                    username: '',
-                                    password: '',
-                                    role: 'USER',
-                                    name: '',
-                                    birthdate: '',
-                                    error: null,
-                                    errorStatus: 0
-                                });
-                                if (this.props.reloadHandler) {
-                                    this.props.reloadHandler();
-                                }
-                            } else {
-                                console.error("[ROLLBACK] Device management creation failed, rolling back all services...");
-                                const tempToken = result.token;
-                                tokenUtils.setToken(tempToken);
-                                rollbackUserManagement(() => {
-                                    rollbackAuthUser(newUserToken, () => {
-                                        tokenUtils.removeToken();
-                                        this.setState({
-                                            errorStatus: deviceStatus || userStatus,
-                                            error: deviceErr || { message: 'User created in auth and user_management, but device_management failed. All changes have been rolled back.' },
-                                            loading: false
-                                        });
-                                    });
-                                });
-                            }
+                        // User creation in device-management and monitoring-service is now handled via RabbitMQ
+                        // No need to call device-management.createUser() anymore
+                        this.setState({
+                            loading: false,
+                            isOpen: false,
+                            username: '',
+                            password: '',
+                            role: 'USER',
+                            name: '',
+                            birthdate: '',
+                            error: null,
+                            errorStatus: 0
                         });
+                        if (this.props.reloadHandler) {
+                            this.props.reloadHandler();
+                        }
                     } else {
                         console.error("[ROLLBACK] User management creation failed, rolling back auth service...");
                         rollbackAuthUser(newUserToken, () => {

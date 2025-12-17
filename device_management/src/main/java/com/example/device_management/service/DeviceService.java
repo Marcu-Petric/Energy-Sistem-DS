@@ -48,7 +48,7 @@ public class DeviceService {
         var savedDevice = deviceRepository.save(device);
         log.debug("Created device {}", savedDevice);
         
-        deviceSyncPublisher.publishDeviceUpdate(savedDevice.getSerial(), savedDevice.getMaximumConsumption());
+        deviceSyncPublisher.publishDeviceUpdate(savedDevice.getSerial(), savedDevice.getMaximumConsumption(), savedDevice.getUsername());
         
         return DeviceBuilder.toDeviceDTO(savedDevice);
     }
@@ -67,7 +67,7 @@ public class DeviceService {
         var savedDevice = deviceRepository.save(device);
         log.debug("Created device {} for user {}", savedDevice, username);
 
-        deviceSyncPublisher.publishDeviceUpdate(savedDevice.getSerial(), savedDevice.getMaximumConsumption());
+        deviceSyncPublisher.publishDeviceUpdate(savedDevice.getSerial(), savedDevice.getMaximumConsumption(), savedDevice.getUsername());
         
         return DeviceBuilder.toDeviceDTO(savedDevice);
     }
@@ -106,7 +106,7 @@ public class DeviceService {
         var updatedDevice = deviceRepository.save(device);
         log.debug("Updated device {}", updatedDevice);
         
-        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption());
+        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption(), updatedDevice.getUsername());
         
         return DeviceBuilder.toDeviceDTO(updatedDevice);
     }
@@ -119,7 +119,7 @@ public class DeviceService {
         var updatedDevice = deviceRepository.save(device);
         log.debug("Updated device by serial {}", updatedDevice);
 
-        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption());
+        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption(), updatedDevice.getUsername());
 
         return DeviceBuilder.toDeviceDTO(updatedDevice);
     }
@@ -136,7 +136,7 @@ public class DeviceService {
         var updatedDevice = deviceRepository.save(device);
         log.debug("User {} updated device {}", username, updatedDevice);
         
-        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption());
+        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption(), updatedDevice.getUsername());
         
         return DeviceBuilder.toDeviceDTO(updatedDevice);
     }
@@ -153,7 +153,7 @@ public class DeviceService {
         var updatedDevice = deviceRepository.save(device);
         log.debug("User {} updated device by serial {}", username, updatedDevice);
 
-        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption());
+        deviceSyncPublisher.publishDeviceUpdate(updatedDevice.getSerial(), updatedDevice.getMaximumConsumption(), updatedDevice.getUsername());
 
         return DeviceBuilder.toDeviceDTO(updatedDevice);
     }
