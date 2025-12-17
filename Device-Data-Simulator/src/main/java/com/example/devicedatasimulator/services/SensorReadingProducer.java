@@ -23,7 +23,7 @@ public class SensorReadingProducer {
     @Value("${app.queue.name}")
     private String queueName;
 
-    @Scheduled(fixedRate =  10000) // 10 seconds for testing (use 60000 for production = 1 minute)
+    @Scheduled(fixedRate =  10000) // 10 seconds - with 6 readings aggregated = ~1 minute per notification check
     public void sendSensorReading() {
         CopyOnWriteArrayList<String> deviceSerials = deviceIdCache.getDeviceSerials();
         
@@ -43,9 +43,11 @@ public class SensorReadingProducer {
     }
 
     private void generateAndSendSensorReading(String serial) {
+        // Generate higher values (50-100) to make it easier to exceed maximum consumption thresholds
+        // This makes testing notifications faster
         SensorData sensorData = new SensorData(
                 serial,
-                20 + random.nextDouble() * 10,
+                50 + random.nextDouble() * 50, // Range: 50-100 instead of 20-30
                 Instant.now()
         );
 

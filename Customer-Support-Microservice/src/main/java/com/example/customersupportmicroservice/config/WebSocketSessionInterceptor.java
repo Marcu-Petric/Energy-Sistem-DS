@@ -44,9 +44,32 @@ public class WebSocketSessionInterceptor implements ChannelInterceptor {
             String sessionId = accessor.getSessionId();
 
             if (command == StompCommand.CONNECT) {
-                // On connect, we could extract username from headers if needed
-                // For now, we'll extract it from the first message
-                log.debug("WebSocket session connected: {}", sessionId);
+                // Extract username from CONNECT headers if provided
+                String username = accessor.getFirstNativeHeader("username");
+                log.info("🔌 WebSocket CONNECT - sessionId: {}, username header: {}", sessionId, username);
+                if (username != null && !username.isEmpty()) {
+                    sessionToUsername.put(sessionId, username);
+                    Principal principal = () -> username;
+                    accessor.setUser(principal);
+                    log.info("✅ WebSocket session connected: {} with username: {} (Principal set)", sessionId, username);
+                } else {
+                    log.warn("⚠️ WebSocket session connected: {} (no username in headers)", sessionId);
+                }
+            } else if (command == StompCommand.SUBSCRIBE) {
+                // When user subscribes, ensure Principal is set if we have username
+                // This is CRITICAL for convertAndSendToUser to work
+                String username = sessionToUsername.get(sessionId);
+                String destination = accessor.getDestination();
+                log.info("🔔 SUBSCRIBE - session: {}, username: {}, destination: {}", sessionId, username, destination);
+                
+                if (username != null && !username.isEmpty()) {
+                    Principal principal = () -> username;
+                    accessor.setUser(principal);
+                    log.info("✅ Set Principal for SUBSCRIBE - session: {}, username: {}, destination: {}", 
+                            sessionId, username, destination);
+                } else {
+                    log.warn("⚠️ SUBSCRIBE without username - session: {}, destination: {}", sessionId, destination);
+                }
             } else if (command == StompCommand.DISCONNECT) {
                 // Clean up on disconnect
                 String username = sessionToUsername.remove(sessionId);
@@ -55,6 +78,35 @@ public class WebSocketSessionInterceptor implements ChannelInterceptor {
             } else if (command == StompCommand.SEND && sessionId != null) {
                 // Extract username and role from message payload and store it
                 Object payload = message.getPayload();
+                
+                // Handle registration message for notifications
+                // Check if this is a registration message by destination
+                String destination = accessor.getDestination();
+                if (payload instanceof String && destination != null && destination.contains("register-notifications")) {
+                    try {
+                        // Try to parse as JSON to extract username
+                        String payloadStr = (String) payload;
+                        if (payloadStr.contains("\"username\"")) {
+                            // Extract username from JSON string
+                            // Simple extraction: look for "username":"value"
+                            int usernameIndex = payloadStr.indexOf("\"username\"");
+                            if (usernameIndex >= 0) {
+                                int startIndex = payloadStr.indexOf("\"", usernameIndex + 11) + 1;
+                                int endIndex = payloadStr.indexOf("\"", startIndex);
+                                if (startIndex > 0 && endIndex > startIndex) {
+                                    String username = payloadStr.substring(startIndex, endIndex);
+                                    sessionToUsername.put(sessionId, username);
+                                    Principal principal = () -> username;
+                                    accessor.setUser(principal);
+                                    log.info("✅ Registered notifications for session {} with username {} (Principal set)", sessionId, username);
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.debug("Could not parse registration message: {}", e.getMessage());
+                    }
+                }
+                
                 if (payload instanceof WebSocketMessageDTO) {
                     WebSocketMessageDTO wsMessage = (WebSocketMessageDTO) payload;
                     if (wsMessage.getUsername() != null) {
@@ -86,6 +138,24 @@ public class WebSocketSessionInterceptor implements ChannelInterceptor {
     
     public String getRoleForSession(String sessionId) {
         return sessionToRole.get(sessionId);
+    }
+    
+    /**
+     * Get all session IDs for a given username
+     * Useful for debugging and direct session messaging
+     */
+    public java.util.Set<String> getSessionIdsForUsername(String username) {
+        return sessionToUsername.entrySet().stream()
+                .filter(entry -> username.equals(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+    
+    /**
+     * Check if a username has any active sessions
+     */
+    public boolean hasActiveSession(String username) {
+        return sessionToUsername.containsValue(username);
     }
 }
 
