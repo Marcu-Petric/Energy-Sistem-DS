@@ -15,6 +15,7 @@ import {
 import DeviceTable from './components/device-table';
 import DeviceForm from './components/device-form';
 import DeviceEditModal from './components/device-edit-modal';
+import DeviceHistoryModal from './components/device-history-modal';
 import { tokenUtils } from '../utils/tokenUtils';
 import * as API_DEVICES from './api/device';
 import * as API_USERS from '../user/api/user';
@@ -41,6 +42,7 @@ class DeviceContainer extends React.Component {
             currentUser: currentUser,
             selected: false,
             editModalOpen: false,
+            historyModalOpen: false,
             selectedDevice: null,
             tableData: [],
             isLoaded: false,
@@ -164,11 +166,25 @@ class DeviceContainer extends React.Component {
         });
     }
 
-    handleDeviceClick(device) {
+    toggleHistoryModal() {
         this.setState({
-            selectedDevice: device,
-            editModalOpen: true
+            historyModalOpen: !this.state.historyModalOpen,
+            selectedDevice: null
         });
+    }
+
+    handleDeviceClick(device, action = 'edit') {
+        if (action === 'history') {
+            this.setState({
+                selectedDevice: device,
+                historyModalOpen: true
+            });
+        } else {
+            this.setState({
+                selectedDevice: device,
+                editModalOpen: true
+            });
+        }
     }
 
     reload() {
@@ -275,6 +291,12 @@ class DeviceContainer extends React.Component {
                     isAdmin={isAdmin}
                     onUpdate={this.fetchDevices.bind(this)}
                     onDelete={this.fetchDevices.bind(this)}
+                />
+
+                <DeviceHistoryModal 
+                    isOpen={this.state.historyModalOpen}
+                    toggle={this.toggleHistoryModal.bind(this)}
+                    device={this.state.selectedDevice}
                 />
             </div>
         );

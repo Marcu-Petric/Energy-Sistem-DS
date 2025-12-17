@@ -4,7 +4,8 @@ import com.example.monitoring_service.entity.DeviceEntity;
 import com.example.monitoring_service.entity.MeasurementEntity;
 import com.example.monitoring_service.entity.dto.SensorReadingDTO;
 import com.example.monitoring_service.repository.DeviceRepository;
-import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class SensorConsumer {
 
@@ -24,11 +24,33 @@ public class SensorConsumer {
     private final NotificationPublisher notificationPublisher;
 
     private final Map<String, AggregatedData> aggregations = new ConcurrentHashMap<>();
+    
+    // Manual deserialization - load balancer sends JSON strings, not DTOs
+    private final ObjectMapper objectMapper;
+
+    public SensorConsumer(
+            MeasurementService measurementService,
+            DeviceRepository deviceRepository,
+            NotificationPublisher notificationPublisher
+    ) {
+        this.measurementService = measurementService;
+        this.deviceRepository = deviceRepository;
+        this.notificationPublisher = notificationPublisher;
+        
+        // Configure ObjectMapper to handle Java 8 date/time types
+        this.objectMapper = new ObjectMapper();
+        this.objectMapper.registerModule(new JavaTimeModule());
+    }
 
     @RabbitListener(queues = "${app.queue.name}")
-    public void consumeSensorReading(SensorReadingDTO sensorReading) {
-        log.debug("Received sensor reading: serial={}, measurement={}, timestamp={}", 
-                sensorReading.getSerial(), sensorReading.getMeasurement(), sensorReading.getTimestamp());
+    public void consumeSensorReading(byte[] body) {
+        try {
+            // Manually deserialize JSON string to SensorReadingDTO
+            String json = new String(body);
+            SensorReadingDTO sensorReading = objectMapper.readValue(json, SensorReadingDTO.class);
+            
+            log.debug("Received sensor reading: serial={}, measurement={}, timestamp={}", 
+                    sensorReading.getSerial(), sensorReading.getMeasurement(), sensorReading.getTimestamp());
 
         String serial = sensorReading.getSerial();
         Double measurement = sensorReading.getMeasurement();
@@ -53,6 +75,9 @@ public class SensorConsumer {
         // With simulator sending every 10 seconds, aggregating 6 readings = ~60 seconds = 1 minute
         if (aggregated.count >= 6) {
             storeAndReset(serial, aggregated);
+        }
+        } catch (Exception e) {
+            log.error("Error processing sensor reading: {}", e.getMessage(), e);
         }
     }
 

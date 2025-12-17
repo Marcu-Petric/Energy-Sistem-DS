@@ -125,7 +125,7 @@ http:
     monitoring-service-service:
       loadBalancer:
         servers:
-          - url: "http://monitoring-service:8080" # Container name solved by Docker DNS
+          - url: "http://monitoring-service-1:8080" # Container name solved by Docker DNS - using instance 1
     customer-support-service:
       loadBalancer:
         servers:

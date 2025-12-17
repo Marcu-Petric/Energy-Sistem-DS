@@ -18,7 +18,8 @@ public class DeviceDeleteListener {
     private final DeviceRepository deviceRepository;
     private final MeasurementRepository measurementRepository;
 
-    @RabbitListener(queues = "${app.queue.synchronization.monitoring-service.name}")
+    @RabbitListener(queues = "${app.queue.synchronization.monitoring-service.delete.name}")
+    @Transactional
     public void handleDeviceDelete(DeviceDeleteDTO deviceDeleteDTO) {
         log.info("Received device delete request for serial: {}", deviceDeleteDTO.getSerial());
         
@@ -34,8 +35,7 @@ public class DeviceDeleteListener {
         log.info("Successfully deleted device with serial {} and all its measurements", serial);
     }
 
-    @Transactional
-    public void deleteDeviceAndMeasurements(String serial) {
+    private void deleteDeviceAndMeasurements(String serial) {
         measurementRepository.deleteBySerial(serial);
         log.debug("Deleted all measurements for serial: {}", serial);
         

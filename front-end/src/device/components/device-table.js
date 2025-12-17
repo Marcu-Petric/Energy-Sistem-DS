@@ -33,9 +33,15 @@ class DeviceTable extends React.Component {
                                 {showUserColumn && <td>{device.userId}</td>}
                                 <td>
                                     <button 
-                                        className="btn btn-sm btn-primary"
-                                        onClick={() => onDeviceClick && onDeviceClick(device)}
+                                        className="btn btn-sm btn-info"
+                                        onClick={() => onDeviceClick && onDeviceClick(device, 'history')}
                                         style={{marginRight: '5px'}}
+                                    >
+                                        View History
+                                    </button>
+                                    <button 
+                                        className="btn btn-sm btn-primary"
+                                        onClick={() => onDeviceClick && onDeviceClick(device, 'edit')}
                                     >
                                         Edit / Delete
                                     </button>

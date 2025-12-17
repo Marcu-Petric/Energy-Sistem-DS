@@ -24,6 +24,9 @@ public class RabbitConfig {
     @Value("${app.queue.synchronization.monitoring-service.routing-key}")
     private String routingKey;
 
+    @Value("${app.queue.synchronization.monitoring-service.delete.name}")
+    private String deleteQueueName;
+
     @Value("${app.queue.synchronization.monitoring-service.delete.routing-key}")
     private String deleteRoutingKey;
 
@@ -63,9 +66,14 @@ public class RabbitConfig {
     }
 
     @Bean
+    public Queue monitoringServiceDeleteQueue() {
+        return new Queue(deleteQueueName, true);
+    }
+
+    @Bean
     public Binding monitoringServiceDeleteBinding() {
         return BindingBuilder
-                .bind(monitoringServiceQueue())
+                .bind(monitoringServiceDeleteQueue())
                 .to(synchronizationExchange())
                 .with(deleteRoutingKey);
     }
