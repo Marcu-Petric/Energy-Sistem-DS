@@ -2,29 +2,6 @@ import React from 'react';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
 
-/**
- * Customer Support Chat Component using WebSocket
- * 
- * BEST PRACTICES EXPLAINED:
- * 
- * 1. SockJS + STOMP:
- *    - SockJS: Provides WebSocket-like object with fallback to HTTP polling
- *    - STOMP: Simple protocol for messaging over WebSocket
- *    - This combination works well with Spring's WebSocket support
- * 
- * 2. Connection Management:
- *    - Connect on component mount (componentDidMount)
- *    - Disconnect on component unmount (componentWillUnmount)
- *    - Handle reconnection on errors
- * 
- * 3. Message Format:
- *    - Use consistent message structure (type, content, username)
- *    - Makes it easy to handle different message types
- * 
- * 4. User-Specific Subscriptions:
- *    - Subscribe to "/user/queue/support" for private responses
- *    - Only this user receives responses to their messages
- */
 class CustomerSupportChat extends React.Component {
     constructor(props) {
         super(props);
@@ -51,7 +28,6 @@ class CustomerSupportChat extends React.Component {
     }
 
     componentDidUpdate(prevProps, prevState) {
-        // Scroll to bottom when new messages arrive
         if (prevState.messages.length !== this.state.messages.length) {
             if (this.messagesEndRef.current) {
                 this.messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -62,12 +38,8 @@ class CustomerSupportChat extends React.Component {
     connectWebSocket = () => {
         this.setState({ connecting: true });
         
-        // BEST PRACTICE: Use SockJS for better browser compatibility
-        // It automatically falls back to HTTP polling if WebSocket is not available
-        // WebSocket goes through Traefik (Type 2: Client-to-Admin communication)
         const socket = new SockJS('http://localhost/ws');
         
-        // Create STOMP client
         const client = new Client({
             webSocketFactory: () => socket,
             reconnectDelay: 5000,
@@ -77,19 +49,15 @@ class CustomerSupportChat extends React.Component {
                 console.log('WebSocket connected');
                 this.setState({ connected: true, connecting: false });
                 
-                // Subscribe to user-specific queue for support responses
-                // BEST PRACTICE: Use "/user/queue/" prefix for private messages
                 client.subscribe('/user/queue/support', (message) => {
                     const response = JSON.parse(message.body);
                     this.handleIncomingMessage(response);
                 });
 
-                // Subscribe to pong for connection health
                 client.subscribe('/user/queue/pong', (message) => {
                     console.log('Received pong:', JSON.parse(message.body));
                 });
 
-                // Send welcome message
                 this.addSystemMessage('Connected to customer support. How can I help you?');
             },
             onStompError: (frame) => {
@@ -152,14 +120,12 @@ class CustomerSupportChat extends React.Component {
             timestamp: Date.now()
         };
 
-        // BEST PRACTICE: Send to "/app/support" which maps to @MessageMapping("/support")
         if (this.stompClient && this.stompClient.connected) {
             this.stompClient.publish({
                 destination: '/app/support',
                 body: JSON.stringify(message)
             });
 
-            // Add user message to chat
             this.setState(prevState => ({
                 messages: [...prevState.messages, {
                     id: Date.now(),
@@ -199,7 +165,6 @@ class CustomerSupportChat extends React.Component {
                 borderRadius: '8px',
                 overflow: 'hidden'
             }}>
-                {/* Header */}
                 <div style={{ 
                     padding: '15px', 
                     backgroundColor: '#007bff', 
@@ -216,7 +181,6 @@ class CustomerSupportChat extends React.Component {
                     </div>
                 </div>
 
-                {/* Messages Area */}
                 <div style={{ 
                     flex: 1, 
                     overflowY: 'auto', 
@@ -268,7 +232,6 @@ class CustomerSupportChat extends React.Component {
                     <div ref={this.messagesEndRef} />
                 </div>
 
-                {/* Input Area */}
                 <div style={{ 
                     padding: '15px', 
                     borderTop: '1px solid #ddd',

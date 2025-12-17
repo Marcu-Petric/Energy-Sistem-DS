@@ -39,10 +39,7 @@ public class DeviceController {
             @Valid @RequestBody DeviceCreateDTO deviceCreateDTO,
             Authentication authentication,
             HttpServletRequest request) {
-        // Get username from authentication (set by HeaderAuthBridgeFilter from Traefik headers)
         String username = authentication != null ? authentication.getName() : request.getHeader("X-Username");
-        
-        // Override username in DTO with authenticated username
         deviceCreateDTO.setUsername(username);
         
         log.info("Create device request received for /devices/{} for user {}", deviceCreateDTO.getSerial(), username);

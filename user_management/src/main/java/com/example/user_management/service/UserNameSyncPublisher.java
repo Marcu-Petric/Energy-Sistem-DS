@@ -67,7 +67,6 @@ public class UserNameSyncPublisher {
     }
 
     public void publishUserCreateToAuthAndDevice(String username, String name) {
-        // Use the existing update queue - listeners will handle creation if user doesn't exist
         UserNameUpdateDTO userNameUpdateDTO = new UserNameUpdateDTO(username, name);
         
         log.info("Publishing user creation for username: {} to authorization_service and device_management", username);

@@ -55,15 +55,11 @@ public class UserService {
         var savedUser = userRepository.save(user);
         log.info("Saved user: {}", savedUser);
         
-        // Send user creation to monitoring service (only username, UUID auto-generated)
         userNameSyncPublisher.publishUserCreate(savedUser.getUsername());
         
-        // Send user creation to authorization-service and device-management using existing update queues
-        // Listeners will handle creation if user doesn't exist (upsert behavior)
         if (savedUser.getName() != null && !savedUser.getName().isBlank()) {
             userNameSyncPublisher.publishUserCreateToAuthAndDevice(savedUser.getUsername(), savedUser.getName());
         } else {
-            // Still send creation message even without name - user will be created, name updated later
             userNameSyncPublisher.publishUserCreateToAuthAndDevice(savedUser.getUsername(), null);
         }
         

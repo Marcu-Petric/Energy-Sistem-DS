@@ -35,7 +35,6 @@ public class GeminiService {
         log.debug("API URL: {}", apiUrl);
 
         try {
-            // Add system prompt before user message
             String prompt = "You are a helpful customer support assistant for an energy management system. Be friendly and concise.\n\n" + userMessage;
             
             GeminiRequestDTO request = new GeminiRequestDTO();

@@ -30,12 +30,8 @@ public class DistributionService {
     private final String queuePrefix;
     private final String apiUrl;
 
-    // Hardcoded 2 replica queues for 2 monitoring service instances
     private final List<String> replicaQueues = Arrays.asList("sensor.data.replica1", "sensor.data.replica2");
     private final Random random = new Random();
-    
-    // Sticky sessions: Map device serial to its assigned queue
-    // Ensures all measurements for a device go to the same monitoring instance
     private final Map<String, String> deviceToQueueMap = new ConcurrentHashMap<>();
 
     public DistributionService(
@@ -51,7 +47,6 @@ public class DistributionService {
         this.apiUrl = apiUrl;
         this.queuePrefix = prefix;
         
-        // Configure ObjectMapper for manual JSON serialization
         this.objectMapper = new ObjectMapper();
         this.objectMapper.registerModule(new JavaTimeModule());
 
@@ -65,7 +60,6 @@ public class DistributionService {
             }
         });
 
-        // Initialize and declare the 2 hardcoded replica queues
         for (String queueName : replicaQueues) {
             rabbitAdmin.declareQueue(new Queue(queueName, true));
             System.out.println("Declared replica queue: " + queueName);
@@ -82,34 +76,23 @@ public class DistributionService {
             }
 
             String deviceSerial = sensorReading.getSerial();
-            String target = null;
-
-            // Sticky sessions: Check if device is already assigned to a queue
-            target = deviceToQueueMap.get(deviceSerial);
+            String target = deviceToQueueMap.get(deviceSerial);
             
             if (target == null) {
-                // First time seeing this device - use load-based selection
                 target = selectQueueByLoad();
                 
-                // Last resort if something goes wrong
                 if (target == null) {
                     target = queues.get(0);
-                    System.err.println("Had to fallback to first queue: " + target);
                 }
                 
-                // Store the mapping for future messages from this device
                 deviceToQueueMap.put(deviceSerial, target);
                 System.out.println("Assigned device " + deviceSerial + " to queue " + target + " (sticky session)");
             } else {
-                // Device already mapped - use sticky session
                 System.out.println("Using sticky session for device " + deviceSerial + " -> queue " + target);
             }
 
-            // Serialize to JSON string manually (no MessageConverter to avoid type header issues)
             String json = objectMapper.writeValueAsString(sensorReading);
             rabbit.convertAndSend(target, json);
-            // Too many prints - uncomment for debugging
-            // System.out.println("Routed sensor reading (serial=" + sensorReading.getSerial() + ") to " + target);
 
         } catch (Exception e) {
             System.err.println("Error forwarding sensor reading: " + e.getMessage());
@@ -127,7 +110,6 @@ public class DistributionService {
                 return null;
             }
 
-            // Find queues with minimum load
             List<String> bestQueues = new ArrayList<>();
             int minLoad = Integer.MAX_VALUE;
 
@@ -144,17 +126,15 @@ public class DistributionService {
                 }
             }
 
-            // If multiple queues have equal load, choose randomly
             if (bestQueues.isEmpty()) {
                 System.err.println("No queues found with valid load");
-                return queues.get(0); // Fallback to first queue
+                return queues.get(0);
             }
 
             String selected;
             if (bestQueues.size() == 1) {
                 selected = bestQueues.get(0);
             } else {
-                // Random selection when loads are equal
                 selected = bestQueues.get(random.nextInt(bestQueues.size()));
             }
 
@@ -168,7 +148,6 @@ public class DistributionService {
 
         } catch (Exception e) {
             System.err.println("Error selecting queue by load: " + e.getMessage());
-            // Fallback to first queue
             return replicaQueues.isEmpty() ? null : replicaQueues.get(0);
         }
     }

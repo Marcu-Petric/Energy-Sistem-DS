@@ -35,16 +35,7 @@ public class DeviceIdCache {
         }
     }
 
-    /**
-     * Periodically refreshes the cache.
-     * Runs every 10 seconds (for testing - change to 180000 for production).
-     * <p>
-     * Best Practice:
-     * - Periodic refresh keeps cache up-to-date
-     * - Resilient error handling: keeps last known good state on failure
-     * - Fixed delay ensures refresh happens after previous completes
-     */
-    @Scheduled(fixedDelay = 30000) // 10 seconds for testing (use 180000 for production = 3 minutes)
+    @Scheduled(fixedDelay = 30000)
     public void refreshCache() {
         log.debug("Refreshing device serial cache...");
         
@@ -66,7 +57,6 @@ public class DeviceIdCache {
         } catch (Exception e) {
             log.error("Failed to refresh device serial cache: {}. Keeping existing cache ({} devices)", 
                     e.getMessage(), deviceSerials.size());
-            // Don't clear cache on error - keep last known good state (resilient design)
         }
     }
 

@@ -1,11 +1,5 @@
 import React from 'react';
 
-/**
- * Rule-Based and AI Chat Component (Type 1)
- * Uses REST API to communicate with customer support service
- * - Rule-based responses for exact keyword matches
- * - AI responses (Gemini) for other messages
- */
 class RuleBasedAIChat extends React.Component {
     constructor(props) {
         super(props);
@@ -18,7 +12,6 @@ class RuleBasedAIChat extends React.Component {
     }
 
     componentDidUpdate(prevProps, prevState) {
-        // Scroll to bottom when new messages arrive
         if (prevState.messages.length !== this.state.messages.length) {
             if (this.messagesEndRef.current) {
                 this.messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -45,7 +38,6 @@ class RuleBasedAIChat extends React.Component {
 
         const userMessage = this.state.inputMessage.trim();
         
-        // Add user message to chat immediately
         this.setState(prevState => ({
             messages: [...prevState.messages, {
                 id: Date.now(),
@@ -59,7 +51,6 @@ class RuleBasedAIChat extends React.Component {
         }));
 
         try {
-            // Get JWT token for authentication
             const token = localStorage.getItem('jwt_token');
             
             const response = await fetch('http://localhost/api/support', {
@@ -79,7 +70,6 @@ class RuleBasedAIChat extends React.Component {
 
             const data = await response.json();
 
-            // Add response message to chat
             this.setState(prevState => ({
                 messages: [...prevState.messages, {
                     id: Date.now(),
@@ -87,7 +77,7 @@ class RuleBasedAIChat extends React.Component {
                     content: data.response,
                     username: 'Support Bot',
                     timestamp: Date.now(),
-                    responseType: data.responseType // AI or RULE_BASED
+                    responseType: data.responseType
                 }],
                 loading: false
             }));
@@ -122,7 +112,6 @@ class RuleBasedAIChat extends React.Component {
                 borderRadius: '8px',
                 overflow: 'hidden'
             }}>
-                {/* Header */}
                 <div style={{ 
                     padding: '15px', 
                     backgroundColor: '#28a745', 
@@ -137,7 +126,6 @@ class RuleBasedAIChat extends React.Component {
                     </div>
                 </div>
 
-                {/* Messages Area */}
                 <div style={{ 
                     flex: 1, 
                     overflowY: 'auto', 
@@ -202,7 +190,6 @@ class RuleBasedAIChat extends React.Component {
                     <div ref={this.messagesEndRef} />
                 </div>
 
-                {/* Input Area */}
                 <div style={{ 
                     padding: '15px', 
                     borderTop: '1px solid #ddd',

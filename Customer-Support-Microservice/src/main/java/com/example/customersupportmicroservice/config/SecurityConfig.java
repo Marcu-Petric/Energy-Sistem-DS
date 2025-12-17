@@ -9,12 +9,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-/**
- * Security Configuration
- * 
- * Uses HeaderAuthBridgeFilter to read authentication headers from Traefik
- * Traefik validates JWT tokens and injects X-Username, X-Role headers
- */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity(prePostEnabled = true)
@@ -29,11 +23,11 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable) // WebSocket doesn't use CSRF tokens
+                .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers("/ws/**").permitAll() // Allow WebSocket connections (auth handled in WebSocket layer)
-                        .anyRequest().authenticated() // REST API requires authentication via Traefik
+                        .requestMatchers("/ws/**").permitAll()
+                        .anyRequest().authenticated()
                 )
                 .addFilterBefore(headerAuthBridgeFilter, UsernamePasswordAuthenticationFilter.class);
 

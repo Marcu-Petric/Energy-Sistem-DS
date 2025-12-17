@@ -43,8 +43,6 @@ public class SensorReadingProducer {
     }
 
     private void generateAndSendSensorReading(String serial) {
-        // Generate higher values (50-100) to make it easier to exceed maximum consumption thresholds
-        // This makes testing notifications faster
         SensorData sensorData = new SensorData(
                 serial,
                 50 + random.nextDouble() * 50, // Range: 50-100 instead of 20-30

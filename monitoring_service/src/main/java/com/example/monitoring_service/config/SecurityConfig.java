@@ -24,9 +24,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
-                        // Allow Swagger/OpenAPI documentation without authentication
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/swagger-resources/**").permitAll()
-                        // Allow data simulator to get device serials without authentication
                         .requestMatchers(request -> 
                             "GET".equalsIgnoreCase(request.getMethod()) && 
                             "/monitoring/device".equals(request.getRequestURI())

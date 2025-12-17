@@ -1,4 +1,4 @@
-# Integrated Medical Monitoring Platform
+hat do you mena wens# Integrated Medical Monitoring Platform
 
 A distributed microservices application for managing medical monitoring devices and user accounts in a home-care assistance system.
 
@@ -12,32 +12,50 @@ This application provides a platform for:
 
 ## Architecture
 
-The application consists of three microservices:
+The application consists of multiple microservices:
 
 1. **Authorization Service** (`authorization_service`)
    - Handles user registration and login
    - Generates JWT tokens for authentication
-   - Manages user credentials (username, password, role)
 
 2. **User Management Service** (`user_management`)
    - Stores user profiles (name, birthdate)
-   - Provides endpoints for viewing and updating user information
    - Admins can manage all users; users can manage their own profiles
 
 3. **Device Management Service** (`device_management`)
    - Manages medical monitoring devices
    - Tracks device ownership and maximum consumption limits
-   - Users can manage their own devices; admins can manage all devices
 
-4. **Frontend** (`front-end`)
-   - React-based web interface
-   - User authentication and role-based UI
-   - Device and user management interfaces
+4. **Monitoring Service** (`monitoring_service`)
+   - Receives sensor data from devices
+   - Stores measurements in database
+   - Checks for overconsumption and sends notifications
+   - Two instances run for load balancing
 
-5. **Traefik** (API Gateway)
-   - Routes requests to appropriate microservices
-   - Validates JWT tokens and injects user information into headers
-   - Handles CORS and security
+5. **Customer Support Service** (`Customer-Support-Microservice`)
+   - Provides rule-based and AI chat support
+   - Handles WebSocket connections for real-time chat
+   - Sends device overconsumption notifications via WebSocket
+
+6. **Load Balancer** (`LoadBalancer`)
+   - Distributes sensor data to monitoring service instances
+   - Uses queue load to decide which instance gets data
+   - Ensures same device always goes to same instance
+
+7. **Device Data Simulator** (`Device-Data-Simulator`)
+   - Simulates sensor readings from devices
+   - Sends data to load balancer via RabbitMQ
+   - Two instances run for testing
+
+8. **Frontend** (`front-end`)
+   - React web interface
+   - Device management, user management, support chat
+   - Real-time notifications via WebSocket
+
+9. **Traefik** (API Gateway)
+   - Routes requests to microservices
+   - Validates JWT tokens
+   - Routes WebSocket connections
 
 ## Authentication & Authorization
 
@@ -84,17 +102,46 @@ Backend Service → Reads headers → Knows who the user is
   - Example: Users call `/devices/my-device` (auto-assigns userId), admins call `/devices` (can specify userId)
 - **Token Validation**: Traefik validates tokens before forwarding requests to backend services
 
-### Distributed Transaction Handling
+### Data Synchronization
 
-When creating a new user, three services must be updated:
-1. Authorization Service (creates user account)
-2. User Management Service (creates user profile)
-3. Device Management Service (creates user record)
+Services use RabbitMQ to stay synchronized:
+- When a user is created, all services are notified
+- When a device is created or updated, monitoring service is notified
+- Messages are sent through queues to keep data consistent
 
-**Rollback Mechanism**: If any step fails, the frontend triggers rollback:
-- Uses the registration token to delete the user from auth service
-- Uses self-delete endpoint to remove user from user_management
-- Ensures consistency across all services
+### Load Balancing
+
+- Two monitoring service instances process sensor data
+- Load balancer checks queue sizes and sends data to less busy instance
+- Same device always goes to same instance (sticky sessions)
+
+### Real-time Notifications
+
+- When device exceeds maximum consumption, user gets notification
+- Notifications sent via WebSocket in real-time
+- User sees alert in browser immediately
+
+### Customer Support
+
+**Rule-Based Responses:**
+The system has 10 simple one-word rules that trigger instant responses:
+1. `hello` - Greeting response
+2. `device` - Device help information
+3. `account` - Account management help
+4. `help` - General help information
+5. `status` - Status check information
+6. `reset` - Reset help information
+7. `delete` - Delete help information
+8. `update` - Update help information
+9. `create` - Create help information
+10. `info` - General information
+
+If message doesn't match any rule, system uses AI (Gemini) to generate response.
+
+**WebSocket Chat:**
+- Real-time admin-user communication
+- All messages visible to all connected users and admins
+- Instant message delivery
 
 ### API Documentation
 
@@ -131,7 +178,8 @@ docker-compose up --build -d
 
 This starts:
 - PostgreSQL databases for each service
-- All three microservices
+- RabbitMQ message broker
+- All microservices (authorization, user management, device management, monitoring x2, customer support, load balancer, simulator x2)
 - Traefik API Gateway
 - Frontend
 
@@ -139,11 +187,9 @@ This starts:
 
 - **Frontend**: `http://localhost/` (via Traefik on port 80)
 - **API (via Traefik)**: `http://localhost/api/*`
+- **WebSocket**: `ws://localhost/ws` (via Traefik)
 - **Traefik Dashboard**: `http://localhost:8080`
-- **Direct Service Ports**:
-  - Authorization: `http://localhost:8082`
-  - User Management: `http://localhost:8081`
-  - Device Management: `http://localhost:8083`
+- **RabbitMQ Management**: `http://localhost:15672` (guest/guest)
 
 ### Environment Variables
 
@@ -156,14 +202,26 @@ JWT_SECRET=your-secret-key-here
 
 ```
 A1/
-├── authorization_service/    # Auth microservice
-├── user_management/          # User management microservice
-├── device_management/        # Device management microservice
-├── front-end/                # React frontend
-├── docker-compose.yml        # Docker orchestration
-├── traefik.yml               # Traefik configuration
-└── dynamic/                  # Traefik dynamic routing rules
+├── authorization_service/         # Auth microservice
+├── user_management/                # User management microservice
+├── device_management/               # Device management microservice
+├── monitoring_service/              # Monitoring microservice (2 instances)
+├── Customer-Support-Microservice/   # Customer support & WebSocket
+├── LoadBalancer/                   # Load balancer service
+├── Device-Data-Simulator/          # Sensor data simulator (2 instances)
+├── front-end/                      # React frontend
+├── docker-compose.yml              # Docker orchestration
+├── traefik.yml                     # Traefik configuration
+└── dynamic/                        # Traefik dynamic routing rules
 ```
 
 ## Technology Stack
+
+- **Backend**: Spring Boot, Java
+- **Frontend**: React
+- **Database**: PostgreSQL
+- **Message Broker**: RabbitMQ
+- **API Gateway**: Traefik
+- **WebSocket**: STOMP over WebSocket
+- **AI**: Google Gemini API
 

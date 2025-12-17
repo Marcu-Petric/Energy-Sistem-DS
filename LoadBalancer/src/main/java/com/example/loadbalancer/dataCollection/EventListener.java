@@ -15,7 +15,6 @@ public class EventListener {
 
     public EventListener(DistributionService distributor) {
         this.distributor = distributor;
-        // Configure ObjectMapper to handle Java 8 date/time types
         this.mapper = new ObjectMapper();
         this.mapper.registerModule(new JavaTimeModule());
     }
@@ -25,10 +24,6 @@ public class EventListener {
         try {
             String json = new String(body);
             SensorReadingDTO sensorReading = mapper.readValue(json, SensorReadingDTO.class);
-
-            // Too many prints - uncomment for debugging
-            // System.out.println("Received message from sensor.data.queue: " + json);
-
             distributor.forward(sensorReading);
 
         } catch (Exception e) {

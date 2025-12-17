@@ -2,13 +2,6 @@ import React from 'react';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
 
-/**
- * Admin Chat Component (Type 2)
- * Uses WebSocket for real-time admin-user communication
- * - Group chat: all messages broadcast to all connected clients
- * - Users can send messages to admins
- * - Admins can respond to users
- */
 class AdminChat extends React.Component {
     constructor(props) {
         super(props);
@@ -35,7 +28,6 @@ class AdminChat extends React.Component {
     }
 
     componentDidUpdate(prevProps, prevState) {
-        // Scroll to bottom when new messages arrive
         if (prevState.messages.length !== this.state.messages.length) {
             if (this.messagesEndRef.current) {
                 this.messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -46,10 +38,8 @@ class AdminChat extends React.Component {
     connectWebSocket = () => {
         this.setState({ connecting: true });
         
-        // Connect to WebSocket through Traefik
         const socket = new SockJS('http://localhost/ws');
         
-        // Create STOMP client
         const client = new Client({
             webSocketFactory: () => socket,
             reconnectDelay: 5000,
@@ -59,7 +49,6 @@ class AdminChat extends React.Component {
                 console.log('WebSocket connected for admin chat');
                 this.setState({ connected: true, connecting: false });
                 
-                // Subscribe to group chat topic - receives all messages
                 client.subscribe('/topic/admin-chat', (message) => {
                     const data = JSON.parse(message.body);
                     this.handleIncomingMessage(data);
@@ -89,10 +78,7 @@ class AdminChat extends React.Component {
     };
 
     handleIncomingMessage = (message) => {
-        // Don't add duplicate messages (avoid adding our own sent messages twice)
-        // The backend broadcasts all messages, so we'll receive our own
         this.setState(prevState => {
-            // Check if message already exists (simple duplicate check)
             const isDuplicate = prevState.messages.some(
                 msg => msg.timestamp === message.timestamp && 
                        msg.content === message.content &&
@@ -133,13 +119,10 @@ class AdminChat extends React.Component {
             return;
         }
 
-        // Get user role from token
         const user = this.props.user || {};
         const userRole = user.role || 'USER';
-        
-        // Determine message type based on role
         const messageType = userRole === 'ADMIN' ? 'ADMIN_MESSAGE' : 'USER_MESSAGE';
-
+        
         const message = {
             type: messageType,
             content: this.state.inputMessage.trim(),
@@ -148,14 +131,12 @@ class AdminChat extends React.Component {
             timestamp: Date.now()
         };
 
-        // Send to admin chat endpoint
         if (this.stompClient && this.stompClient.connected) {
             this.stompClient.publish({
                 destination: '/app/admin-chat',
                 body: JSON.stringify(message)
             });
 
-            // Clear input - message will appear when broadcast from server
             this.setState({ inputMessage: '' });
         } else {
             this.addSystemMessage('Not connected. Please wait...');
@@ -187,7 +168,6 @@ class AdminChat extends React.Component {
                 borderRadius: '8px',
                 overflow: 'hidden'
             }}>
-                {/* Header */}
                 <div style={{ 
                     padding: '15px', 
                     backgroundColor: '#007bff', 
@@ -201,7 +181,6 @@ class AdminChat extends React.Component {
                     </h5>
                 </div>
 
-                {/* Messages Area */}
                 <div style={{ 
                     flex: 1, 
                     overflowY: 'auto', 
@@ -266,7 +245,6 @@ class AdminChat extends React.Component {
                     <div ref={this.messagesEndRef} />
                 </div>
 
-                {/* Input Area */}
                 <div style={{ 
                     padding: '15px', 
                     borderTop: '1px solid #ddd',

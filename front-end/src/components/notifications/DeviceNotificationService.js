@@ -3,10 +3,6 @@ import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
 import { tokenUtils } from '../../utils/tokenUtils';
 
-/**
- * Device Notification Service Component
- * Connects to WebSocket when user logs in and listens for overconsumption notifications
- */
 class DeviceNotificationService extends React.Component {
     constructor(props) {
         super(props);
@@ -15,13 +11,11 @@ class DeviceNotificationService extends React.Component {
             connected: false
         };
         this.stompClient = null;
-        this.connecting = false; // Track if we're currently trying to connect
+        this.connecting = false;
     }
 
     componentDidMount() {
         this.checkAndConnect();
-        // Check periodically in case user logs in after component mounts
-        // Increased interval to 5 seconds to avoid too frequent checks
         this.connectionCheckInterval = setInterval(() => {
             this.checkAndConnect();
         }, 5000);
@@ -37,9 +31,7 @@ class DeviceNotificationService extends React.Component {
     checkAndConnect = () => {
         const user = tokenUtils.getUserFromToken();
         if (user && user.username) {
-            // Connect if not connected and not already connecting
             if (!this.state.connected && !this.connecting) {
-                // Disconnect old client if it exists but isn't connected
                 if (this.stompClient) {
                     console.log('Cleaning up old WebSocket client');
                     this.disconnectWebSocket();
@@ -49,7 +41,6 @@ class DeviceNotificationService extends React.Component {
                 this.connectWebSocket(user.username);
             }
         } else {
-            // User logged out, disconnect
             if (this.state.connected || this.stompClient) {
                 console.log('User logged out, disconnecting WebSocket');
                 this.disconnectWebSocket();
@@ -69,22 +60,19 @@ class DeviceNotificationService extends React.Component {
             heartbeatIncoming: 4000,
             heartbeatOutgoing: 4000,
             connectHeaders: {
-                'username': username  // Send username in connect headers
+                'username': username
             },
             onConnect: () => {
                 console.log('✅ Notification WebSocket connected for user:', username);
                 this.setState({ connected: true });
-                this.connecting = false; // Connection successful, clear connecting flag
+                this.connecting = false;
                 
-                // Send a message to register username with the server
                 client.publish({
                     destination: '/app/register-notifications',
                     body: JSON.stringify({ username: username })
                 });
                 console.log('📤 Sent registration message for username:', username);
                 
-                // Subscribe to user-specific notifications topic (same approach as chat!)
-                // Format: /topic/notifications/{username} - simple broadcast, works like /topic/admin-chat
                 const userTopic = `/topic/notifications/${username}`;
                 const subscription = client.subscribe(userTopic, (message) => {
                     console.log('📨 Received notification message:', message.body);
@@ -101,19 +89,18 @@ class DeviceNotificationService extends React.Component {
             onStompError: (frame) => {
                 console.error('STOMP error:', frame);
                 this.setState({ connected: false });
-                this.connecting = false; // Clear connecting flag on error
+                this.connecting = false;
             },
             onWebSocketClose: () => {
                 console.log('⚠️ Notification WebSocket closed - will attempt to reconnect');
                 this.setState({ connected: false });
-                this.connecting = false; // Clear connecting flag
-                // Clear the client reference so we can reconnect
+                this.connecting = false;
                 this.stompClient = null;
             },
             onDisconnect: () => {
                 console.log('⚠️ STOMP client disconnected');
                 this.setState({ connected: false });
-                this.connecting = false; // Clear connecting flag
+                this.connecting = false;
                 this.stompClient = null;
             }
         });
@@ -128,25 +115,21 @@ class DeviceNotificationService extends React.Component {
             this.stompClient = null;
         }
         this.setState({ connected: false });
-        this.connecting = false; // Clear connecting flag
+        this.connecting = false;
     };
 
     handleNotification = (notification) => {
         console.log('🔔 Handling notification:', notification);
         
-        // Add notification to state
         this.setState(prevState => ({
             notifications: [...prevState.notifications, notification]
         }));
 
-        // Show simple alert/notification
         const message = notification.message || `Device ${notification.deviceSerial} exceeded consumption: ${notification.consumptionValue}`;
         alert(`⚠️ Overconsumption Alert!\n\n${message}`);
     };
 
     render() {
-        // This component doesn't render anything visible
-        // It just handles WebSocket connections and shows alerts
         return null;
     }
 }

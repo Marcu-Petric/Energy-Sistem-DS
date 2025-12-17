@@ -21,7 +21,6 @@ public class DeviceUpdateListener {
         log.info("Received device update for serial: {} with maximumConsumption: {} for user: {}", 
                 deviceUpdateDTO.getSerial(), deviceUpdateDTO.getMaximumConsumption(), deviceUpdateDTO.getUsername());
         
-        // Validate required fields - reject invalid messages early to prevent DB errors
         if (deviceUpdateDTO.getSerial() == null || deviceUpdateDTO.getSerial().isBlank()) {
             log.error("Rejecting device update: serial is null or blank");
             return;
@@ -33,7 +32,6 @@ public class DeviceUpdateListener {
             return;
         }
         
-        // Find or create device (upsert behavior)
         DeviceEntity device = deviceRepository.findBySerial(deviceUpdateDTO.getSerial())
                 .orElseGet(() -> {
                     log.info("Device with serial {} not found in monitoring_service, creating new device for user {}", 
@@ -44,11 +42,10 @@ public class DeviceUpdateListener {
                     return deviceRepository.save(newDevice);
                 });
         
-        // Update device properties (only if not null)
         if (deviceUpdateDTO.getMaximumConsumption() != null) {
             device.setMaximumConsumption(deviceUpdateDTO.getMaximumConsumption());
         }
-        device.setUsername(deviceUpdateDTO.getUsername()); // Always update username (required)
+        device.setUsername(deviceUpdateDTO.getUsername());
         deviceRepository.save(device);
         
         log.info("Updated maximumConsumption to {} and username to {} for device with serial: {}", 

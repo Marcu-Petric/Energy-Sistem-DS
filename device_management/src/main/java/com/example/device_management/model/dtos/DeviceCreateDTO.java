@@ -7,10 +7,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * DTO for creating devices by regular users.
- * userId is not included - it will be automatically set from JWT token.
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

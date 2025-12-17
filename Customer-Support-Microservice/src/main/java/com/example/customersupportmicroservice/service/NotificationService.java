@@ -25,7 +25,6 @@ public class NotificationService {
         log.info("Sending overconsumption notification to user: {} for device: {} with consumption: {}",
                 username, deviceSerial, consumptionValue);
 
-        // Create notification message
         String message = String.format(
                 "Device %s exceeded maximum consumption: %.2f",
                 deviceSerial,
@@ -35,9 +34,6 @@ public class NotificationService {
         Object notificationMessage = createNotificationMessage(deviceSerial, consumptionValue, message);
         log.info("Created notification message: {}", notificationMessage);
 
-        // Send notification using the SAME approach as chat - broadcast to a user-specific topic
-        // Format: /topic/notifications/{username} - only that user subscribes to their topic
-        // This works the same way as /topic/admin-chat - simple broadcast, no Principal matching needed!
         String userTopic = "/topic/notifications/" + username;
         messagingTemplate.convertAndSend(userTopic, notificationMessage);
         log.info("✅ Overconsumption notification sent via WebSocket to user: {} (destination: {})",

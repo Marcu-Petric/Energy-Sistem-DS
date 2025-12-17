@@ -16,14 +16,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * HeaderAuthBridgeFilter - Reads authentication headers injected by Traefik
- * 
- * Traefik validates JWT tokens and injects user information as headers:
- * - X-User-ID: User's UUID
- * - X-Username: Username
- * - X-Role: User's role (USER or ADMIN)
- */
 @Component
 public class HeaderAuthBridgeFilter extends OncePerRequestFilter {
 
@@ -33,7 +25,6 @@ public class HeaderAuthBridgeFilter extends OncePerRequestFilter {
                                     FilterChain chain)
             throws ServletException, IOException {
 
-        // Only set authentication if not already set (allows WebSocket to bypass)
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
             String username = request.getHeader("X-Username");
             String userId = request.getHeader("X-User-ID");

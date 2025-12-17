@@ -24,8 +24,6 @@ public class SensorConsumer {
     private final NotificationPublisher notificationPublisher;
 
     private final Map<String, AggregatedData> aggregations = new ConcurrentHashMap<>();
-    
-    // Manual deserialization - load balancer sends JSON strings, not DTOs
     private final ObjectMapper objectMapper;
 
     public SensorConsumer(
@@ -36,8 +34,6 @@ public class SensorConsumer {
         this.measurementService = measurementService;
         this.deviceRepository = deviceRepository;
         this.notificationPublisher = notificationPublisher;
-        
-        // Configure ObjectMapper to handle Java 8 date/time types
         this.objectMapper = new ObjectMapper();
         this.objectMapper.registerModule(new JavaTimeModule());
     }
@@ -45,7 +41,6 @@ public class SensorConsumer {
     @RabbitListener(queues = "${app.queue.name}")
     public void consumeSensorReading(byte[] body) {
         try {
-            // Manually deserialize JSON string to SensorReadingDTO
             String json = new String(body);
             SensorReadingDTO sensorReading = objectMapper.readValue(json, SensorReadingDTO.class);
             
@@ -71,8 +66,6 @@ public class SensorConsumer {
         log.debug("Aggregated for serial {}: sum={}, count={}", 
                 serial, aggregated.sum, aggregated.count);
 
-        // Aggregate readings - check for overconsumption approximately once per minute
-        // With simulator sending every 10 seconds, aggregating 6 readings = ~60 seconds = 1 minute
         if (aggregated.count >= 6) {
             storeAndReset(serial, aggregated);
         }
@@ -100,7 +93,6 @@ public class SensorConsumer {
             log.info("Stored aggregated measurement for serial {}: sum={}, count={}", 
                     serial, aggregated.sum, aggregated.count);
             
-            // Check if maximum consumption was exceeded
             checkAndNotifyOverconsumption(serial, aggregated.sum);
             
             aggregations.remove(serial);
@@ -124,12 +116,10 @@ public class SensorConsumer {
         Double maxConsumption = device.getMaximumConsumption();
         String username = device.getUsername();
         
-        // Check if maximum consumption is set and exceeded
         if (maxConsumption != null && consumptionValue >= maxConsumption) {
             log.warn("Device {} exceeded maximum consumption: {} >= {} for user {}", 
                     serial, consumptionValue, maxConsumption, username);
             
-            // Publish notification to customer-support service
             notificationPublisher.publishOverconsumptionNotification(
                     username,
                     serial,

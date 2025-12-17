@@ -21,7 +21,6 @@ public class UserNameUpdateListener {
         log.info("Received name update for username: {} with name: {}", 
                 userNameUpdateDTO.getUsername(), userNameUpdateDTO.getName());
         
-        // Find user (should already exist from registration, but handle gracefully)
         UserEntity user = userRepository.findByUsername(userNameUpdateDTO.getUsername())
                 .orElse(null);
         

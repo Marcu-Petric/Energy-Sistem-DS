@@ -5,10 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * DTO for sending user creation to monitoring service
- * Only contains username since UUID is auto-generated
- */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
