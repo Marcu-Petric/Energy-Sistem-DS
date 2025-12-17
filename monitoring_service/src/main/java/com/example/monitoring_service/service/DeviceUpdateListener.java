@@ -18,24 +18,27 @@ public class DeviceUpdateListener {
 
     @RabbitListener(queues = "${app.queue.synchronization.monitoring-service.name}")
     public void handleDeviceUpdate(DeviceUpdateDTO deviceUpdateDTO) {
-        log.info("Received device update for serial: {} with maximumConsumption: {}", 
-                deviceUpdateDTO.getSerial(), deviceUpdateDTO.getMaximumConsumption());
+        log.info("Received device update for serial: {} with maximumConsumption: {} for user: {}", 
+                deviceUpdateDTO.getSerial(), deviceUpdateDTO.getMaximumConsumption(), deviceUpdateDTO.getUsername());
         
-        if (!deviceRepository.existsBySerial(deviceUpdateDTO.getSerial())) {
-            log.warn("Device with serial {} does not exist in monitoring_service. " +
-                    "Device must be created via FE first. Ignoring update.", deviceUpdateDTO.getSerial());
-            return;
-        }
-        
+        // Find or create device (upsert behavior)
         DeviceEntity device = deviceRepository.findBySerial(deviceUpdateDTO.getSerial())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        String.format("Device with serial %s not found", deviceUpdateDTO.getSerial())));
+                .orElseGet(() -> {
+                    log.info("Device with serial {} not found in monitoring_service, creating new device for user {}", 
+                            deviceUpdateDTO.getSerial(), deviceUpdateDTO.getUsername());
+                    DeviceEntity newDevice = new DeviceEntity();
+                    newDevice.setSerial(deviceUpdateDTO.getSerial());
+                    newDevice.setUsername(deviceUpdateDTO.getUsername());
+                    return deviceRepository.save(newDevice);
+                });
         
+        // Update device properties
         device.setMaximumConsumption(deviceUpdateDTO.getMaximumConsumption());
+        device.setUsername(deviceUpdateDTO.getUsername());
         deviceRepository.save(device);
         
-        log.info("Updated maximumConsumption to {} for device with serial: {}", 
-                deviceUpdateDTO.getMaximumConsumption(), deviceUpdateDTO.getSerial());
+        log.info("Updated maximumConsumption to {} and username to {} for device with serial: {}", 
+                deviceUpdateDTO.getMaximumConsumption(), deviceUpdateDTO.getUsername(), deviceUpdateDTO.getSerial());
     }
 }
 

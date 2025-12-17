@@ -24,11 +24,11 @@ public class DeviceSyncPublisher {
     @Value("${app.queue.synchronization.monitoring-service.delete.routing-key}")
     private String deleteRoutingKey;
 
-    public void publishDeviceUpdate(String serial, Double maximumConsumption) {
-        DeviceSyncDTO deviceSyncDTO = new DeviceSyncDTO(serial, maximumConsumption);
+    public void publishDeviceUpdate(String serial, Double maximumConsumption, String username) {
+        DeviceSyncDTO deviceSyncDTO = new DeviceSyncDTO(serial, maximumConsumption, username);
         
-        log.info("Publishing device update to monitoring_service: serial={}, maximumConsumption={}", 
-                serial, maximumConsumption);
+        log.info("Publishing device update to monitoring_service: serial={}, maximumConsumption={}, username={}", 
+                serial, maximumConsumption, username);
         
         rabbitTemplate.convertAndSend(exchangeName, routingKey, deviceSyncDTO);
         

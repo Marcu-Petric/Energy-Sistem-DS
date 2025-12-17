@@ -29,13 +29,14 @@ public class DeviceService {
     }
 
     public DeviceCreateDTO create(DeviceCreateDTO deviceCreateDTO) {
-        log.debug("Creating device {}", deviceCreateDTO.getSerial());
+        log.debug("Creating device {} for user {}", deviceCreateDTO.getSerial(), deviceCreateDTO.getUsername());
         DeviceEntity deviceEntity = new DeviceEntity();
         deviceEntity.setSerial(deviceCreateDTO.getSerial());
+        deviceEntity.setUsername(deviceCreateDTO.getUsername());
 
         var device =  deviceRepository.save(deviceEntity);
-        log.debug("Device {} created", device.getSerial());
-        return new DeviceCreateDTO(device.getSerial());
+        log.debug("Device {} created for user {}", device.getSerial(), device.getUsername());
+        return new DeviceCreateDTO(device.getSerial(), device.getUsername());
     }
 
     public void deleteBySerial(String serial) {

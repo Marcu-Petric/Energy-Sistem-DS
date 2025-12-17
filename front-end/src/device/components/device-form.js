@@ -18,14 +18,20 @@ class DeviceForm extends React.Component {
         this.handleSubmit = this.handleSubmit.bind(this);
         this.handleChange = this.handleChange.bind(this);
 
-        // Get current user's ID from token
+        // Get current user from token
         const currentUser = tokenUtils.getUserFromToken();
-        const currentUserId = currentUser ? currentUser.id : '';
+
+        // Generate a simple random serial: DV-xxxxxxxxx
+        const generateSerial = () => {
+            const randomPart = Math.random().toString(36).substring(2, 11).toUpperCase();
+            return `DV-${randomPart}`;
+        };
 
         this.state = {
+            serial: generateSerial(), // Auto-generate random serial (DV-xxxxxxxxx), but user can edit it
             name: '',
             maximumConsumption: '',
-            userId: currentUserId, // Default to current user's ID
+            username: currentUser ? currentUser.username : '', // Default to current user's username
             errorStatus: 0,
             error: null,
             loading: false
@@ -46,7 +52,8 @@ class DeviceForm extends React.Component {
 
         if (this.props.isAdmin) {
             const deviceData = {
-                userId: this.state.userId,
+                username: this.state.username,
+                serial: this.state.serial,
                 name: this.state.name,
                 maximumConsumption: parseFloat(this.state.maximumConsumption)
             };
@@ -56,6 +63,7 @@ class DeviceForm extends React.Component {
             });
         } else {
             const deviceData = {
+                serial: this.state.serial,
                 name: this.state.name,
                 maximumConsumption: parseFloat(this.state.maximumConsumption)
             };
@@ -68,10 +76,17 @@ class DeviceForm extends React.Component {
 
     handleCreateResponse(result, status, err, currentUser) {
         if (result !== null && (status === 200 || status === 201)) {
+            // Generate a new serial for the next device creation
+            const generateSerial = () => {
+                const randomPart = Math.random().toString(36).substring(2, 11).toUpperCase();
+                return `DV-${randomPart}`;
+            };
+
             this.setState({
+                serial: generateSerial(), // Generate new serial for next device
                 name: '',
                 maximumConsumption: '',
-                userId: currentUser ? currentUser.id : '',
+                username: currentUser ? currentUser.username : '',
                 loading: false
             });
             
@@ -98,6 +113,20 @@ class DeviceForm extends React.Component {
                 }
 
                 <form onSubmit={this.handleSubmit}>
+                    <FormGroup>
+                        <Label for="serial">Device Serial Number *</Label>
+                        <Input
+                            type="text"
+                            name="serial"
+                            id="serial"
+                            placeholder="Enter device serial number"
+                            value={this.state.serial}
+                            onChange={this.handleChange}
+                            required
+                            disabled={this.state.loading}
+                        />
+                    </FormGroup>
+
                     <FormGroup>
                         <Label for="name">Device Name *</Label>
                         <Input
@@ -130,20 +159,20 @@ class DeviceForm extends React.Component {
 
                     {this.props.isAdmin && this.props.userList && (
                         <FormGroup>
-                            <Label for="userId">Assign to User *</Label>
+                            <Label for="username">Assign to User *</Label>
                             <Input
                                 type="select"
-                                name="userId"
-                                id="userId"
-                                value={this.state.userId}
+                                name="username"
+                                id="username"
+                                value={this.state.username}
                                 onChange={this.handleChange}
                                 required
                                 disabled={this.state.loading}
                             >
                                 <option value="">-- Select User --</option>
                                 {this.props.userList.map(user => (
-                                    <option key={user.id} value={user.id}>
-                                        {user.name} ({user.id})
+                                    <option key={user.id} value={user.username}>
+                                        {user.name} ({user.username})
                                     </option>
                                 ))}
                             </Input>
