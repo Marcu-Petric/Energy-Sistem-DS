@@ -8,3 +8,15 @@ dynamic/secrets.yml
 
 logs/
 plugins-storage/
+check-secrets.sh
+check-secrets.ps1
+sanitize-git-history.sh
+sanitize-git-history.ps1
+SECURITY.md
+PUSH_INSTRUCTIONS.md
+GITHUB_PUSH_GUIDE.md
+env.example
+env
+env.example
+replacements.txt
+replacements-complete.txt

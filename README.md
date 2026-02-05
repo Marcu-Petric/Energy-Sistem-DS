@@ -1,227 +1,206 @@
-hat do you mena wens# Integrated Medical Monitoring Platform
+# Distributed Energy Management System
 
-A distributed microservices application for managing medical monitoring devices and user accounts in a home-care assistance system.
+A microservices-based distributed system for managing energy monitoring devices, user accounts, and real-time data processing. This project demonstrates a complete distributed architecture with custom load balancing, real-time communication, AI-powered support, and event-driven data synchronization.
 
-## What Does This App Do?
+## What This System Does
 
-This application provides a platform for:
-- **User Authentication & Authorization**: Users can register, login, and manage their accounts
-- **User Management**: Admins can view and manage all users; regular users can view and update their own profiles
-- **Device Management**: Users can create and manage their medical monitoring devices (with max consumption limits); admins can manage all devices across all users
-- **Real-time Monitoring**: Designed as the foundation for real-time patient monitoring and remote-assisted care services
+This application provides a platform where users can:
+- Register and login to their accounts
+- Create and manage energy monitoring devices with consumption limits
+- View real-time sensor data and consumption history
+- Receive instant notifications when devices exceed consumption limits
+- Chat with customer support using both rule-based and AI-powered responses
+- Admins can manage all users and devices across the system
 
-## Architecture
+## System Architecture
 
-The application consists of multiple microservices:
+The system is built using a microservices architecture with nine main components:
 
-1. **Authorization Service** (`authorization_service`)
-   - Handles user registration and login
-   - Generates JWT tokens for authentication
+### 1. Authorization Service
 
-2. **User Management Service** (`user_management`)
-   - Stores user profiles (name, birthdate)
-   - Admins can manage all users; users can manage their own profiles
+Handles user authentication. Users register or login and receive a JWT token that proves their identity. The service uses Spring Security with BCrypt password hashing and generates JWT tokens with user information and roles.
 
-3. **Device Management Service** (`device_management`)
-   - Manages medical monitoring devices
-   - Tracks device ownership and maximum consumption limits
+### 2. User Management Service
 
-4. **Monitoring Service** (`monitoring_service`)
-   - Receives sensor data from devices
-   - Stores measurements in database
-   - Checks for overconsumption and sends notifications
-   - Two instances run for load balancing
+Stores and manages user profiles including names and birthdates. Regular users can view and update their own profiles. Administrators can view and manage all users in the system. This service maintains its own PostgreSQL database.
 
-5. **Customer Support Service** (`Customer-Support-Microservice`)
-   - Provides rule-based and AI chat support
-   - Handles WebSocket connections for real-time chat
-   - Sends device overconsumption notifications via WebSocket
+### 3. Device Management Service
 
-6. **Load Balancer** (`LoadBalancer`)
-   - Distributes sensor data to monitoring service instances
-   - Uses queue load to decide which instance gets data
-   - Ensures same device always goes to same instance
+Manages energy monitoring devices. Users can create devices, set maximum consumption limits, and view their device list. Administrators can manage all devices across all users. Each device has a unique serial number and belongs to a specific user.
 
-7. **Device Data Simulator** (`Device-Data-Simulator`)
-   - Simulates sensor readings from devices
-   - Sends data to load balancer via RabbitMQ
-   - Two instances run for testing
+### 4. Monitoring Service
 
-8. **Frontend** (`front-end`)
-   - React web interface
-   - Device management, user management, support chat
-   - Real-time notifications via WebSocket
+Receives sensor readings from devices, stores measurements in a database, and checks for overconsumption. When a device exceeds its maximum consumption limit, the service triggers a notification. Two instances of this service run simultaneously for load balancing and high availability. Each instance has its own RabbitMQ queue for receiving sensor data.
 
-9. **Traefik** (API Gateway)
-   - Routes requests to microservices
-   - Validates JWT tokens
-   - Routes WebSocket connections
+### 5. Custom Load Balancer
 
-## Authentication & Authorization
+A custom-built load balancer that distributes incoming sensor data to multiple monitoring service instances. The load balancer uses a queue-based algorithm: it checks the number of messages waiting in each monitoring service's RabbitMQ queue and sends new data to the instance with fewer pending messages. The load balancer also implements sticky sessions, ensuring that all data from the same device always goes to the same monitoring service instance. This maintains data consistency and makes it easier to track device history.
 
-### How It Works
+### 6. Customer Support Service
 
-1. **User Registration/Login**: Users register or login through the Authorization Service, which returns a JWT token
-2. **Token Storage**: The frontend stores the JWT token in `localStorage`
-3. **Request Flow**: When making API requests:
-   - Frontend includes the token in the `Authorization: Bearer <token>` header
-   - Traefik validates the JWT token
-   - If valid, Traefik extracts user information from the token and injects it into request headers
+Provides customer support through two methods: rule-based responses and AI-powered chat. The service handles WebSocket connections for real-time communication. It also sends device overconsumption notifications to users via WebSocket. The service integrates with Google Gemini API for generating intelligent responses when user messages don't match predefined rules.
 
-### Traefik Header Injection
+### 7. Device Data Simulator
 
-Traefik extracts claims from the JWT token and injects them as HTTP headers for backend services:
+Simulates energy monitoring devices by generating random sensor readings and sending them to the system. Two simulator instances run to test the load balancing and system capacity. The simulator sends data through RabbitMQ to the load balancer, which then distributes it to monitoring services.
 
-- **`X-User-ID`**: The user's unique identifier (UUID) from the token's `sub` claim
-- **`X-Username`**: The username from the token's `username` claim  
-- **`X-Role`**: The user's role (`USER` or `ADMIN`) from the token's `role` claim
+### 8. Frontend
 
-**Why?** Backend services don't need to parse JWT tokens themselves. Traefik handles token validation centrally, and services simply read the headers to identify the authenticated user.
+A React-based web application that provides the user interface. Users can manage their accounts, create and view devices, see consumption graphs, chat with support, and receive real-time notifications. The frontend uses WebSocket connections for real-time updates and communicates with backend services through REST APIs.
 
-### Example Flow
+### 9. Traefik API Gateway
 
-```
-User Login → Auth Service → Returns JWT token
-Frontend → API Request with "Authorization: Bearer <token>"
-Traefik → Validates token → Extracts claims → Adds headers:
-  X-User-ID: 01f01675-5502-4dc8-b5fa-9cf79030a7d2
-  X-Username: john_doe
-  X-Role: ADMIN
-Backend Service → Reads headers → Knows who the user is
-```
+Acts as a reverse proxy and API gateway. All requests from the frontend go through Traefik, which routes them to the appropriate microservice. Traefik validates JWT tokens before allowing access to protected endpoints. It extracts user information from valid tokens and injects it as HTTP headers so backend services know who is making the request. Traefik also handles WebSocket connections, routing them to the customer support service.
 
-## Key Implementation Details
+## Authentication and Security
 
-### Security
+The system uses JWT-based authentication. When a user logs in, the authorization service generates a JWT token containing the user's ID, username, and role. The frontend stores this token and includes it in every API request.
 
-- **JWT-based Authentication**: All protected endpoints require a valid JWT token
-- **Role-Based Access Control (RBAC)**: 
-  - `USER` role: Can manage own devices and profile
-  - `ADMIN` role: Can manage all users and devices
-- **Backend Security**: Separate endpoints for user vs admin operations prevent privilege escalation
-  - Example: Users call `/devices/my-device` (auto-assigns userId), admins call `/devices` (can specify userId)
-- **Token Validation**: Traefik validates tokens before forwarding requests to backend services
+Traefik validates the token before forwarding requests. If valid, it extracts information from the token and adds three custom headers to the request:
+- X-User-ID: The user's unique identifier
+- X-Username: The username
+- X-Role: Either USER or ADMIN
 
-### Data Synchronization
+Backend services read these headers to identify the authenticated user. This means services don't need to parse JWT tokens themselves - Traefik handles all the token validation centrally.
 
-Services use RabbitMQ to stay synchronized:
-- When a user is created, all services are notified
-- When a device is created or updated, monitoring service is notified
-- Messages are sent through queues to keep data consistent
+The system implements role-based access control. Regular users can only manage their own devices and profiles. Administrators can manage all users and devices. Separate API endpoints exist for user operations versus admin operations to prevent privilege escalation.
 
-### Load Balancing
+## Data Synchronization
 
-- Two monitoring service instances process sensor data
-- Load balancer checks queue sizes and sends data to less busy instance
-- Same device always goes to same instance (sticky sessions)
+Services stay synchronized using RabbitMQ message queues. When a user is created in the authorization service, a message is published to notify other services. The user management service receives this message and creates a corresponding user profile. Similarly, when a device is created or updated, the device management service publishes a message that the monitoring service receives, allowing it to track which devices exist and their consumption limits.
 
-### Real-time Notifications
+This event-driven architecture ensures that all services have consistent data without requiring direct database access between services. Each service maintains its own database, following the database-per-service pattern.
 
-- When device exceeds maximum consumption, user gets notification
-- Notifications sent via WebSocket in real-time
-- User sees alert in browser immediately
+## Load Balancing
 
-### Customer Support
+The system runs two instances of the monitoring service to handle high volumes of sensor data. The custom load balancer distributes incoming data based on queue depth. It periodically checks how many messages are waiting in each monitoring service's RabbitMQ queue and routes new sensor readings to the instance with fewer pending messages.
 
-**Rule-Based Responses:**
-The system has 10 simple one-word rules that trigger instant responses:
-1. `hello` - Greeting response
-2. `device` - Device help information
-3. `account` - Account management help
-4. `help` - General help information
-5. `status` - Status check information
-6. `reset` - Reset help information
-7. `delete` - Delete help information
-8. `update` - Update help information
-9. `create` - Create help information
-10. `info` - General information
+The load balancer also implements sticky sessions. It maintains a mapping of device serial numbers to monitoring service instances. Once a device's data goes to a specific instance, all future data from that device goes to the same instance. This ensures that a device's complete history stays in one place and makes queries faster.
 
-If message doesn't match any rule, system uses AI (Gemini) to generate response.
+## Real-Time Communication
 
-**WebSocket Chat:**
-- Real-time admin-user communication
-- All messages visible to all connected users and admins
-- Instant message delivery
+The system uses WebSocket connections for real-time features. WebSocket connections are established using the STOMP protocol over WebSocket, with SockJS as a fallback for browsers that don't support WebSocket natively.
 
-### API Documentation
+There are two main WebSocket use cases:
 
-Swagger/OpenAPI documentation is available for all services:
-- Authorization Service: `http://localhost:8082/swagger-ui.html`
-- User Management: `http://localhost:8081/swagger-ui.html`
-- Device Management: `http://localhost:8083/swagger-ui.html`
+First, device overconsumption notifications. When the monitoring service detects that a device has exceeded its consumption limit, it sends a message through RabbitMQ to the customer support service. The customer support service then sends a WebSocket message to the specific user who owns that device. The frontend receives this message instantly and displays a notification to the user.
 
-All Swagger endpoints are publicly accessible (no authentication required).
+Second, customer support chat. Users and administrators can chat in real-time through WebSocket connections. Messages are broadcast to all connected clients, creating a shared chat room. The customer support service handles WebSocket message routing using Spring's STOMP message broker.
 
-## Running the Application
+## Customer Support Features
 
-### Deployment Architecture
+The customer support system has two response modes:
 
-![Deployment Diagram](deployment-diagram.png)
+Rule-based responses handle ten specific keywords: hello, device, account, help, status, reset, delete, update, create, and info. When a user sends a message that exactly matches one of these keywords, the system responds with a predefined helpful message instantly.
 
-The diagram above illustrates the deployment architecture:
-- **Client Browser** accesses the system via Traefik on port 80
-- **Traefik** (API Gateway) routes requests and validates JWT tokens
-- **Microservices** (Authorization, User Management, Device Management) handle business logic
-- **Frontend** serves the React application via Nginx
-- **Databases** (PostgreSQL) store data for each service
-- **Volumes** provide persistent storage for databases
+For messages that don't match any rule, the system uses Google Gemini API to generate an intelligent response. The service sends the user's message to Gemini along with context about the system, and Gemini generates a helpful reply. This provides a natural language interface for users who need help beyond the predefined rules.
+
+## Technology Stack
+
+Backend services are built with Spring Boot and Java. Each microservice is a separate Spring Boot application that can be developed, tested, and deployed independently.
+
+The frontend is built with React. It uses React Router for navigation, Axios for HTTP requests, and SockJS with STOMP for WebSocket connections. The frontend displays data using Recharts for graphs and React Bootstrap for UI components.
+
+PostgreSQL databases store data for each service. Each microservice has its own database, ensuring data isolation and allowing services to use database schemas optimized for their specific needs.
+
+RabbitMQ serves as the message broker for asynchronous communication between services. Services publish messages to exchanges, which route them to queues based on routing keys. Other services consume messages from their queues to stay synchronized.
+
+Traefik acts as the API gateway and reverse proxy. It handles request routing, JWT validation, WebSocket proxying, and load balancing across service instances. Traefik uses a plugin for JWT validation that supports HS256 signing.
+
+WebSocket communication uses STOMP over WebSocket. The Spring framework provides STOMP support on the backend, and the frontend uses the SockJS client library with STOMP.js for WebSocket connections.
+
+Google Gemini API provides AI-powered responses for customer support. The customer support service makes HTTP requests to Gemini's REST API when user messages don't match predefined rules.
+
+Docker and Docker Compose orchestrate all services. Each microservice has its own Dockerfile, and docker-compose.yml defines how all services work together, including networks, volumes, and environment variables.
+
+## Running the System
 
 ### Prerequisites
-- Docker Desktop
-- Maven (for local development)
 
-### Start All Services
+You need Docker Desktop installed. The system runs entirely in Docker containers, so you don't need Java, Maven, or Node.js installed locally.
+
+### Setup
+
+First, create a `.env` file in the project root. Copy `env.example` to `.env` and fill in your values:
+- JWT_SECRET: A secret key for signing JWT tokens
+- DB_PASSWORD: Password for PostgreSQL databases
+- RABBITMQ_PASSWORD: Password for RabbitMQ
+- GEMINI_API_KEY: Your Google Gemini API key (get from https://aistudio.google.com/app/apikey)
+- INTERNAL_SERVICE_API_KEY: A key for service-to-service communication
+
+Also create `dynamic/secrets.yml` with your JWT secret for Traefik's JWT validation plugin.
+
+### Starting the System
+
+Run this command to start all services:
 
 ```bash
 docker-compose up --build -d
 ```
 
 This starts:
-- PostgreSQL databases for each service
+- Four PostgreSQL databases (one for each service that needs one)
 - RabbitMQ message broker
-- All microservices (authorization, user management, device management, monitoring x2, customer support, load balancer, simulator x2)
-- Traefik API Gateway
-- Frontend
+- Authorization service
+- User management service
+- Device management service
+- Two monitoring service instances
+- Customer support service
+- Load balancer
+- Two device data simulators
+- Traefik API gateway
+- Frontend web application
 
-### Access Points
+### Accessing the System
 
-- **Frontend**: `http://localhost/` (via Traefik on port 80)
-- **API (via Traefik)**: `http://localhost/api/*`
-- **WebSocket**: `ws://localhost/ws` (via Traefik)
-- **Traefik Dashboard**: `http://localhost:8080`
-- **RabbitMQ Management**: `http://localhost:15672` (guest/guest)
+Once all services are running:
+- Frontend: http://localhost/
+- API endpoints: http://localhost/api/*
+- WebSocket: ws://localhost/ws
+- Traefik dashboard: http://localhost:8080
+- RabbitMQ management UI: http://localhost:15672
 
-### Environment Variables
+### API Documentation
 
-Create a `.env` file in the project root with:
-```
-JWT_SECRET=your-secret-key-here
-```
+Swagger documentation is available for backend services:
+- Authorization service: http://localhost:8082/swagger-ui.html
+- User management: http://localhost:8081/swagger-ui.html
+- Device management: http://localhost:8083/swagger-ui.html
 
 ## Project Structure
 
 ```
 A1/
-├── authorization_service/         # Auth microservice
-├── user_management/                # User management microservice
-├── device_management/               # Device management microservice
-├── monitoring_service/              # Monitoring microservice (2 instances)
-├── Customer-Support-Microservice/   # Customer support & WebSocket
-├── LoadBalancer/                   # Load balancer service
-├── Device-Data-Simulator/          # Sensor data simulator (2 instances)
-├── front-end/                      # React frontend
-├── docker-compose.yml              # Docker orchestration
-├── traefik.yml                     # Traefik configuration
-└── dynamic/                        # Traefik dynamic routing rules
+├── authorization_service/         # JWT authentication service
+├── user_management/               # User profile management
+├── device_management/             # Device CRUD operations
+├── monitoring_service/            # Sensor data processing and storage
+├── Customer-Support-Microservice/ # WebSocket chat and AI support
+├── LoadBalancer/                  # Custom queue-based load balancer
+├── Device-Data-Simulator/          # Sensor data generator
+├── front-end/                     # React web application
+├── docker-compose.yml             # Service orchestration
+├── traefik.yml                    # Traefik static configuration
+├── dynamic/                       # Traefik dynamic routing rules
+│   ├── path.yml                   # API routing configuration
+│   └── secrets.yml                # JWT validation secret (not in git)
+├── env.example                    # Environment variables template
+└── README.md                      # This file
 ```
 
-## Technology Stack
+## Key Features Implemented
 
-- **Backend**: Spring Boot, Java
-- **Frontend**: React
-- **Database**: PostgreSQL
-- **Message Broker**: RabbitMQ
-- **API Gateway**: Traefik
-- **WebSocket**: STOMP over WebSocket
-- **AI**: Google Gemini API
-
+- Microservices architecture with independent services and databases
+- JWT-based authentication with role-based access control
+- Custom load balancer with queue-based routing and sticky sessions
+- Real-time WebSocket communication for notifications and chat
+- Event-driven data synchronization using RabbitMQ
+- AI-powered customer support using Google Gemini API
+- Rule-based response system with ten predefined keywords
+- RESTful APIs for all service operations
+- Docker containerization for easy deployment
+- Traefik API gateway with JWT validation
+- React frontend with real-time updates
+- Swagger API documentation for all services
+- Database-per-service pattern for data isolation
+- Horizontal scaling with multiple service instances
